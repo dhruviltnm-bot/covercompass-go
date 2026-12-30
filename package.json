@@ -14,8 +14,8 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
     "generate:api-types": "openapi-typescript docs/architecture/openapi-phase1.yaml -o src/api/generated/types.ts",
     "typecheck": "tsc -b",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vitest run src",
+    "test:watch": "vitest src",
     "test:e2e": "playwright test"
   },
   "dependencies": {
