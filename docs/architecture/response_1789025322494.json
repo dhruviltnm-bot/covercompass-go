@@ -1,0 +1,798 @@
+{
+  "id": "60df52f9-08fc-4e2c-a119-0214a5a0730e",
+  "submission_id": "d1b76bed-a259-4179-acb2-fa5fa11f3c8e",
+  "created_from_ai_review_id": "56a2d1c2-3521-4ab0-84ed-45d0030505a2",
+  "status": "published",
+  "current_version_number": 1,
+  "published_version_number": 1,
+  "ai_provider_used": "self_hosted",
+  "sections": [
+    {
+      "id": "289bc94b-be7b-4af4-8305-d39636b61f65",
+      "section_type": "summary",
+      "content": "## Fleet Submission — Extracted Data\n\n| Field | Value |\n|---|---|\n| Vehicles Extracted | 14 |\n| Claims Experience Periods Extracted | 3 |\n| Claims Listing Entries Extracted | 12 |\n\n## Fleet Rating — Claims Experience by Period (KB §3.3)\n\n| Year | Vehicle-Years | Claims | Revised Claims | Claims Cost | Smoother | Revised Cost | Revised CCPV | Inflated Revised CCPV | Included |\n|---|---|---|---|---|---|---|---|---|---|\n| 2023 | 7.82 | 5 | 4 | £141,965.00 | £115,000.00 | £26,965.00 | £3,448.21 | £3,706.83 | Yes |\n| 2024 | 5.32 | 3 | 3 | £23,381.00 | £0.00 | £23,381.00 | £4,394.92 | £4,614.67 | Yes |\n| 2025 | 8.04 | 4 | 2 | £32,327.00 | £0.00 | £32,327.00 | £4,020.77 | £4,121.29 | Yes |\n\n### Required Premium Variants\n\n| Variant | CCPV | Vehicle Count | Rate Required (excl. IPT) |\n|---|---|---|---|\n| Uninflated | £3,903.35 | 14 | £84,072.20 |\n| Inflated | £4,092.19 | 14 | £88,139.49 |\n| Override | £4,092.19 | 14 | £88,139.49 |\n\n**Override CCPV used: £4,092.19**\n\n## Rate Per Vehicle (RPV) Apportionment (KB §3.4)\n\n| Vehicle Type | Cover | Count | Rate Per Vehicle | Category Premium |\n|---|---|---|---|---|\n| High-performance Cars | COMP | 1 | £1,260.00 | £1,260.00 |\n| 7.5T | COMP | 2 | £3,675.00 | £7,350.00 |\n| 18T | COMP | 2 | £4,620.00 | £9,240.00 |\n| 26T/32T | COMP | 3 | £6,090.00 | £18,270.00 |\n| 26T/32T | TPFT | 1 | £5,220.00 | £5,220.00 |\n| 44T | COMP | 4 | £8,925.00 | £35,700.00 |\n| More than 44T | COMP | 1 | £10,500.00 | £10,500.00 |\n\n| Field | Value |\n|---|---|\n| Target Premium | £88,139.49 |\n| Advisory Total Premium | £87,540.00 |\n| Rate Adequacy | 99.3% |\n\n**Base RPV per cover (KB §3.4 steps 7-10)**\n\n| Cover | Base RPV |\n|---|---|\n| TPO | £75.00 |\n| COMP | £105.00 |\n| LUFT | £35.00 |\n| TPFT | £90.00 |\n\n## Invoice (KB §5.4/§6.8)\n\n| Field | Value |\n|---|---|\n| Calculated GWP | £87,540.00 |\n| Commercial Discount (0.0%) | -£0.00 |\n| Discounted GWP | £87,540.00 |\n| IPT (0.0%) | +£0.00 |\n| Total Payable | £87,540.00 |\n| Rate Adequacy (Discounted GWP / Required Premium) | 99.3% |\n\n## Key Rating Factors Considered\n\n- Fleet size and vehicle category mix (14 vehicles: High-performance Cars x1, 7.5T x2, 18T x2, 26T/32T x3, 26T/32T x1, 44T x4, More than 44T x1)\n- Claims history: 12 claim(s) across 3 Confirmed Claims Experience period(s)",
+      "display_order": 0,
+      "is_ai_generated": true
+    },
+    {
+      "id": "910e0464-4921-4124-8270-af368299f35b",
+      "section_type": "compliance_assessment",
+      "content": "## Coverage Issues\n\n- ⚠ Hired-in vehicles used during the last 12 months: 18 days\n- ⚠ Estimated days of temporary hire in the next 12 months: 20 days\n- ⚠ Customer-owned trailers held in custody: No, but fleet's trailers are secured with king-pin locks and parked within a gated, CCTV-monitored yard at the Wolverhampton depot when not in use\n- ⚠ Plant or lifting equipment attached to a vehicle or trailer: No\n- ⚠ Accumulation risk: Goods-carrying vehicles (max at one location): £1,350,000 aggregate, Trailers: £90,000 aggregate\n\n### Fact-Finder Compliance Checklist — Fact-Finder Template\n\n| Status | Item | Notes |\n|---|---|---|\n| ✅ Complete | Client Business Details (Name, Industry, Trading History) | Friend Haulage Ltd, Haulage/General Road Freight Transport, Trading since 2011 (14 years) |\n| ✅ Complete | Legal Entity Type, Company Registration Number & VAT Status | Limited (Private Limited Company), [REDACTED-BANK_ACCOUNT_NUMBER], VAT Registered |\n| ✅ Complete | Director Bankruptcy or Disqualification History | No director bankruptcy or company-director disqualification history found |\n| ✅ Complete | Fleet Size & Operating Geography | Fleet size: 11 vehicles + 3 trailers, Operating Geography: UK domestic — primarily Midlands & North West England |\n| ✅ Complete | Vehicle Schedule — Registration, Make, Model, VIN | Registration numbers, vehicle makes, models, and VINs are listed in the Vehicle Schedule |\n| ✅ Complete | Vehicle Schedule — Vehicle Type & Cover per Vehicle | Vehicle types and coverages are listed in the Vehicle Schedule |\n| ✅ Complete | Vehicle Schedule — First/Last Date on Cover | First and last dates on cover are listed in the Vehicle Schedule |\n| ✅ Complete | Special Type/High-Value Vehicle Disclosure (incl. Security Details) | No special type or high-value vehicles disclosed |\n| ✅ Complete | Privately-Owned Vehicles Used for Company Business | No privately-owned vehicles used for company business |\n| ✅ Complete | High-Value Private Cars (£100,000+) & S5 Thatcham Tracker Fitment | No high-value private cars with a confirmed S5 Thatcham tracker |\n| ✅ Complete | Trailer Fleet — Count, Values & Types | Total trailer fleet value: £90,000, Trailer types: Curtain-sided & Flatbed |\n| ✅ Complete | Trailer Security — Detached/Unattended Cover Arrangements | Trailers are secured with king-pin locks and parked within a gated, CCTV-monitored yard at the Wolverhampton depot when not in use |\n| ✅ Complete | Customer-Owned Trailers Held in Custody or Control | No customer-owned trailers held in custody or control |\n| ✅ Complete | Accumulation Risk — Maximum Aggregate Values by Vehicle/Trailer Category | Goods-carrying vehicles (max at one location): £1,350,000 aggregate, Trailers: £90,000 aggregate |\n| ✅ Complete | Vehicle Security — Alarms, Immobilisers & Other Measures | Thatcham Category 1 alarm/immobiliser fitted to all 11 vehicles |\n| ✅ Complete | Plant/Lifting Equipment Attached to Vehicles or Trailers | No plant or lifting equipment attached to vehicles or trailers |\n| ✅ Complete | Current Policy History — Fleet-Rated Duration, Cover Type & Excess | Fleet-rated for at least 3 years, Current policy cover type: Comprehensive, Current policy excess: £500 |\n| ✅ Complete | Operator's Licence — Type, Number & Vehicles/Trailers Covered | Operator's licence type: Standard National, Licence number: OD1123456, Vehicles on licence: 11, Trailers on licence: 3 |\n| ✅ Complete | Operator's Licence — Held in the Same Name as the Insured | Yes, the operator's licence is held in the same name as the insured |\n| ✅ Complete | Operator's Licence — Number & Location of Operating Centres | Primary operating centre: Wolverhampton, WV1 1AA, No additional operating centres |\n| ✅ Complete | Operator's Licence — DVSA Compliance Score & Any Offences/Public Inquiry History | DVSA Operator Compliance Risk Score: Amber for Roadworthiness, Green for Traffic and Combined, One prohibition in the past 12 months for a defective trailer marker light, rectified same day |\n| ✅ Complete | S-Marked or Immediate Prohibitions in the Past 12 Months | One immediate prohibition in the past 12 months for a defective trailer marker light, rectified same day |\n| ✅ Complete | Non-Employee Driving Permission (Cars/Sub-7.5T/Over-7.5T) | No non-employee driving permission granted for goods vehicles over 7.5 tonnes |\n| ✅ Complete | In-House Transport Manager or Equivalent | Yes, a full-time transport manager is employed |\n| ✅ Complete | Vehicle Maintenance & Defect-Reporting Procedure | Contracted out to Volvo Truck & Bus Centre (Wolverhampton) on a full R&M contract, with daily driver walkaround checks and the DriverDefect app |\n| ✅ Complete | Tachograph Analysis, FORS Accreditation & Camera/Telematics Systems | All 11 vehicles fitted with digital tachographs, with weekly data downloads and analysis, FORS accreditation: Silver, Camera systems: Brigade Backeye 360 forward/reverse cameras, Telematics: Microlise vehicle tracking + driver behaviour scoring |\n| ✅ Complete | Driver Headcount & Age Profile (Under-25/Over-70 Detail) | 13 full-time drivers, 1 part-time driver, 1 driver under 25, 0 drivers over 70 |\n| ✅ Complete | Driver Turnover in the Past 12 Months | Driver turnover is 7% in the past 12 months |\n| ✅ Complete | Driver Licence Checks, Points & Convictions | Programme of online licence checks is quarterly, One serious motoring conviction found: Driver J. Marsh, CU80 (defective tyre), 6 points, 03/2024 |\n| ✅ Complete | Driver Training, Foreign Drivers & Agency Driver Use | New-driver vetting process includes application form, licence copy, accident/conviction history check, references, and driving assessment, Agency drivers receive a 1-day induction and licence check before their first shift, 2 Romanian nationals employed as drivers, both holding full UK licences for 3+ years' residency |\n| ✅ Complete | Driver Pre-Employment Checks (References, Application Form & Assessment) | Completed job application form; licence and accident/conviction history check; references followed up; driving assessment by the transport manager before employment begins |\n| ✅ Complete | Post-Accident Review Process & Driver Accident History Records | Formal post-accident interview held with the driver within 48 hours of any at-fault incident, Driver accident history records maintained centrally by the transport manager |\n| ✅ Complete | Driver Medical Fitness (DVLA-Notifiable Conditions, Eyesight & Health Screening) | No DVLA-notifiable driver medical conditions found, Annual eyesight checks for all drivers, in line with DVLA Group 2 licence requirements |\n| ✅ Complete | Driver Mobile Phone/Handheld Device Policy & Pay Structure | Company mobiles/handheld devices issued for logistics/route purposes only, hands-free kits fitted to all cabs, use while driving prohibited under the driver handbook, Salaried drivers with an incident-free performance bonus |\n| ✅ Complete | Hazardous Locations (Airside/Power Station/Track-Side Deliveries) | No airside, power station, MoD, or rail trackside deliveries |\n| ✅ Complete | Goods Carried — Ownership (Driver's/Customer's/Mixed) | Customer's goods — general haulage carried out on behalf of third-party customers |\n| ✅ Complete | Hazardous Goods Carried — UN Class, % of Annual Turnover & ADR-Trained Drivers/DGSA | No hazardous goods carried, but fleet operates in a high-risk industry (haulage) |\n| ✅ Complete | International Travel Exposure (EU/Non-EU Days Abroad) | No vehicles travel abroad |\n| ✅ Complete | At Least One Full 12-Month Claims Experience (CCE) Period | Yes, at least one full 12-month CCE period |\n| ✅ Complete | CCE — Vehicle-Years Exposure Figures | Vehicle-years exposure figures are listed in the CCE |\n| ✅ Complete | CCE — Claims Paid, Split by Cover (AD/FT/TP) | Claims paid, split by cover (AD/FT/TP), are listed in the CCE |\n| ✅ Complete | CCE — Claims Outstanding, Split by Cover (AD/FT/TP) | Claims outstanding, split by cover (AD/FT/TP), are listed in the CCE |\n| ✅ Complete | CCE — Inflation Percentage per Accounting Year | Inflation percentage per accounting year is listed in the CCE |\n| ✅ Complete | Claims Listing — Per-Claim Loss Type & Liability | Per-claim loss types and liability are listed in the Claims Listing |\n| ✅ Complete | Claims Listing — Per-Claim Driver & Registration | Per-claim drivers and registrations are listed in the Claims Listing |\n| ✅ Complete | Claims Listing — Per-Claim Status (Open/Closed) & Financials | Per-claim status (open/closed) and financials are listed in the Claims Listing |\n| ✅ Complete | Previous Insurer Confirmation | Previous insurer confirmation is provided |\n\n14 items are complete, 0 items are missing, and no follow-up information request is needed\n\n## Underwriting Risk Findings\n\n- 🔴 **claims frequency: Claims frequency is higher than average**\n  Rating: 3/5\n\n- 🔴 **fleet size and composition: Fleet size is 14 vehicles, with a mix of HGVs and trailers**\n  Rating: 4/5\n\n- 🔴 **vehicle mix: Fleet mix includes high-performance cars, 44T HGVs, and 26T/32T HGVs**\n  Rating: 4/5\n\n- 🔴 **claims pattern: Driver J. Marsh has been involved in three claims since June 2023, including two at-fault collisions and a conviction for a defective tyre**\n  Rating: 4/5\n\n- 🔴 **operator compliance: DVSA Operator Compliance Risk Score is Amber for Roadworthiness, but Green for Traffic and Combined**\n  Rating: 2/5\n\n- 🔴 **director bankruptcy or company-director disqualification history: No director bankruptcy or company-director disqualification history found**\n  Rating: 1/5\n\n- 🔴 **S-marked or immediate prohibition in the past 12 months: One immediate prohibition in the past 12 months for a defective trailer marker light, rectified same day**\n  Rating: 2/5\n\n- 🔴 **non-employee driving permission: No non-employee driving permission granted for goods vehicles over 7.5 tonnes**\n  Rating: 1/5\n\n- 🔴 **driver medical fitness: No DVLA-notifiable driver medical conditions found**\n  Rating: 1/5\n\n- 🔴 **driver training: New-driver vetting process includes application form, licence copy, accident/conviction history check, references, and driving assessment**\n  Rating: 3/5\n\n- 🔴 **driver licence checks: Programme of online licence checks is quarterly**\n  Rating: 3/5\n\n- 🔴 **driver turnover: Driver turnover is 7% in the past 12 months**\n  Rating: 2/5\n\n- 🔴 **hazardous goods carried: No hazardous goods carried, but fleet operates in a high-risk industry (haulage)**\n  Rating: 2/5",
+      "display_order": 1,
+      "is_ai_generated": true
+    },
+    {
+      "id": "74e29489-e113-4e30-b71c-0c23462d88c0",
+      "section_type": "recommendations",
+      "content": "## Recommended Next Steps\n\n### For Broker / Policyholder\n\n1. Request additional information on driver J. Marsh's accident history and the fleet's accident review process\n2. Verify the fleet's vehicle maintenance and defect-reporting procedure\n3. Confirm the fleet's DVSA Operator Compliance Risk Score and any recent offences or public inquiries\n\n### For Underwriter\n\n1. Review the fleet's claims history and identify any patterns or trends\n2. Assess the fleet's risk profile and determine a suitable premium\n3. Consider attaching additional coverages, such as trailer cover or goods-in-transit insurance",
+      "display_order": 2,
+      "is_ai_generated": true
+    }
+  ],
+  "structured_summary": {
+    "next_steps": {
+      "broker": [
+        "Request additional information on driver J. Marsh's accident history and the fleet's accident review process",
+        "Verify the fleet's vehicle maintenance and defect-reporting procedure",
+        "Confirm the fleet's DVSA Operator Compliance Risk Score and any recent offences or public inquiries"
+      ],
+      "underwriter": [
+        "Review the fleet's claims history and identify any patterns or trends",
+        "Assess the fleet's risk profile and determine a suitable premium",
+        "Consider attaching additional coverages, such as trailer cover or goods-in-transit insurance"
+      ]
+    },
+    "risk_findings": [
+      {
+        "title": "Claims frequency is higher than average",
+        "rating": "3/5",
+        "category": "claims frequency",
+        "severity": "critical"
+      },
+      {
+        "title": "Fleet size is 14 vehicles, with a mix of HGVs and trailers",
+        "rating": "4/5",
+        "category": "fleet size and composition",
+        "severity": "critical"
+      },
+      {
+        "title": "Fleet mix includes high-performance cars, 44T HGVs, and 26T/32T HGVs",
+        "rating": "4/5",
+        "category": "vehicle mix",
+        "severity": "critical"
+      },
+      {
+        "title": "Driver J. Marsh has been involved in three claims since June 2023, including two at-fault collisions and a conviction for a defective tyre",
+        "rating": "4/5",
+        "category": "claims pattern",
+        "severity": "critical"
+      },
+      {
+        "title": "DVSA Operator Compliance Risk Score is Amber for Roadworthiness, but Green for Traffic and Combined",
+        "rating": "2/5",
+        "category": "operator compliance",
+        "severity": "critical"
+      },
+      {
+        "title": "No director bankruptcy or company-director disqualification history found",
+        "rating": "1/5",
+        "category": "director bankruptcy or company-director disqualification history",
+        "severity": "critical"
+      },
+      {
+        "title": "One immediate prohibition in the past 12 months for a defective trailer marker light, rectified same day",
+        "rating": "2/5",
+        "category": "S-marked or immediate prohibition in the past 12 months",
+        "severity": "critical"
+      },
+      {
+        "title": "No non-employee driving permission granted for goods vehicles over 7.5 tonnes",
+        "rating": "1/5",
+        "category": "non-employee driving permission",
+        "severity": "critical"
+      },
+      {
+        "title": "No DVLA-notifiable driver medical conditions found",
+        "rating": "1/5",
+        "category": "driver medical fitness",
+        "severity": "critical"
+      },
+      {
+        "title": "New-driver vetting process includes application form, licence copy, accident/conviction history check, references, and driving assessment",
+        "rating": "3/5",
+        "category": "driver training",
+        "severity": "critical"
+      },
+      {
+        "title": "Programme of online licence checks is quarterly",
+        "rating": "3/5",
+        "category": "driver licence checks",
+        "severity": "critical"
+      },
+      {
+        "title": "Driver turnover is 7% in the past 12 months",
+        "rating": "2/5",
+        "category": "driver turnover",
+        "severity": "critical"
+      },
+      {
+        "title": "No hazardous goods carried, but fleet operates in a high-risk industry (haulage)",
+        "rating": "2/5",
+        "category": "hazardous goods carried",
+        "severity": "critical"
+      }
+    ],
+    "company_details": {
+      "company_name": "Friend Haulage Ltd",
+      "contact_name": "David Kowalski",
+      "business_type": [
+        "General Haulage",
+        "Trunking"
+      ],
+      "contact_email": "d.kowalski@friendhaulage.example.co.uk",
+      "business_trade": "General haulage of palletised goods, building materials, plant & machinery",
+      "vat_registered": "Yes — VAT Reg. GB 123 4567 89",
+      "company_website": "https://www.friendhaulage.example.co.uk",
+      "trading_address": "Unit 4, Trinity Point Industrial Estate, Wolverhampton, WV1 1AA",
+      "business_entity_type": "Limited",
+      "business_established_date": "2011",
+      "company_registration_number": "[REDACTED-BANK_ACCOUNT_NUMBER]",
+      "director_bankruptcy_history": "No"
+    },
+    "coverage_issues": [
+      "Hired-in vehicles used during the last 12 months: 18 days",
+      "Estimated days of temporary hire in the next 12 months: 20 days",
+      "Customer-owned trailers held in custody: No, but fleet's trailers are secured with king-pin locks and parked within a gated, CCTV-monitored yard at the Wolverhampton depot when not in use",
+      "Plant or lifting equipment attached to a vehicle or trailer: No",
+      "Accumulation risk: Goods-carrying vehicles (max at one location): £1,350,000 aggregate, Trailers: £90,000 aggregate"
+    ],
+    "extraction_notes": null,
+    "vehicles_extracted": 14,
+    "fact_finder_checklist": {
+      "items": [
+        {
+          "item": "Client Business Details (Name, Industry, Trading History)",
+          "notes": "Friend Haulage Ltd, Haulage/General Road Freight Transport, Trading since 2011 (14 years)",
+          "status": "complete"
+        },
+        {
+          "item": "Legal Entity Type, Company Registration Number & VAT Status",
+          "notes": "Limited (Private Limited Company), [REDACTED-BANK_ACCOUNT_NUMBER], VAT Registered",
+          "status": "complete"
+        },
+        {
+          "item": "Director Bankruptcy or Disqualification History",
+          "notes": "No director bankruptcy or company-director disqualification history found",
+          "status": "complete"
+        },
+        {
+          "item": "Fleet Size & Operating Geography",
+          "notes": "Fleet size: 11 vehicles + 3 trailers, Operating Geography: UK domestic — primarily Midlands & North West England",
+          "status": "complete"
+        },
+        {
+          "item": "Vehicle Schedule — Registration, Make, Model, VIN",
+          "notes": "Registration numbers, vehicle makes, models, and VINs are listed in the Vehicle Schedule",
+          "status": "complete"
+        },
+        {
+          "item": "Vehicle Schedule — Vehicle Type & Cover per Vehicle",
+          "notes": "Vehicle types and coverages are listed in the Vehicle Schedule",
+          "status": "complete"
+        },
+        {
+          "item": "Vehicle Schedule — First/Last Date on Cover",
+          "notes": "First and last dates on cover are listed in the Vehicle Schedule",
+          "status": "complete"
+        },
+        {
+          "item": "Special Type/High-Value Vehicle Disclosure (incl. Security Details)",
+          "notes": "No special type or high-value vehicles disclosed",
+          "status": "complete"
+        },
+        {
+          "item": "Privately-Owned Vehicles Used for Company Business",
+          "notes": "No privately-owned vehicles used for company business",
+          "status": "complete"
+        },
+        {
+          "item": "High-Value Private Cars (£100,000+) & S5 Thatcham Tracker Fitment",
+          "notes": "No high-value private cars with a confirmed S5 Thatcham tracker",
+          "status": "complete"
+        },
+        {
+          "item": "Trailer Fleet — Count, Values & Types",
+          "notes": "Total trailer fleet value: £90,000, Trailer types: Curtain-sided & Flatbed",
+          "status": "complete"
+        },
+        {
+          "item": "Trailer Security — Detached/Unattended Cover Arrangements",
+          "notes": "Trailers are secured with king-pin locks and parked within a gated, CCTV-monitored yard at the Wolverhampton depot when not in use",
+          "status": "complete"
+        },
+        {
+          "item": "Customer-Owned Trailers Held in Custody or Control",
+          "notes": "No customer-owned trailers held in custody or control",
+          "status": "complete"
+        },
+        {
+          "item": "Accumulation Risk — Maximum Aggregate Values by Vehicle/Trailer Category",
+          "notes": "Goods-carrying vehicles (max at one location): £1,350,000 aggregate, Trailers: £90,000 aggregate",
+          "status": "complete"
+        },
+        {
+          "item": "Vehicle Security — Alarms, Immobilisers & Other Measures",
+          "notes": "Thatcham Category 1 alarm/immobiliser fitted to all 11 vehicles",
+          "status": "complete"
+        },
+        {
+          "item": "Plant/Lifting Equipment Attached to Vehicles or Trailers",
+          "notes": "No plant or lifting equipment attached to vehicles or trailers",
+          "status": "complete"
+        },
+        {
+          "item": "Current Policy History — Fleet-Rated Duration, Cover Type & Excess",
+          "notes": "Fleet-rated for at least 3 years, Current policy cover type: Comprehensive, Current policy excess: £500",
+          "status": "complete"
+        },
+        {
+          "item": "Operator's Licence — Type, Number & Vehicles/Trailers Covered",
+          "notes": "Operator's licence type: Standard National, Licence number: OD1123456, Vehicles on licence: 11, Trailers on licence: 3",
+          "status": "complete"
+        },
+        {
+          "item": "Operator's Licence — Held in the Same Name as the Insured",
+          "notes": "Yes, the operator's licence is held in the same name as the insured",
+          "status": "complete"
+        },
+        {
+          "item": "Operator's Licence — Number & Location of Operating Centres",
+          "notes": "Primary operating centre: Wolverhampton, WV1 1AA, No additional operating centres",
+          "status": "complete"
+        },
+        {
+          "item": "Operator's Licence — DVSA Compliance Score & Any Offences/Public Inquiry History",
+          "notes": "DVSA Operator Compliance Risk Score: Amber for Roadworthiness, Green for Traffic and Combined, One prohibition in the past 12 months for a defective trailer marker light, rectified same day",
+          "status": "complete"
+        },
+        {
+          "item": "S-Marked or Immediate Prohibitions in the Past 12 Months",
+          "notes": "One immediate prohibition in the past 12 months for a defective trailer marker light, rectified same day",
+          "status": "complete"
+        },
+        {
+          "item": "Non-Employee Driving Permission (Cars/Sub-7.5T/Over-7.5T)",
+          "notes": "No non-employee driving permission granted for goods vehicles over 7.5 tonnes",
+          "status": "complete"
+        },
+        {
+          "item": "In-House Transport Manager or Equivalent",
+          "notes": "Yes, a full-time transport manager is employed",
+          "status": "complete"
+        },
+        {
+          "item": "Vehicle Maintenance & Defect-Reporting Procedure",
+          "notes": "Contracted out to Volvo Truck & Bus Centre (Wolverhampton) on a full R&M contract, with daily driver walkaround checks and the DriverDefect app",
+          "status": "complete"
+        },
+        {
+          "item": "Tachograph Analysis, FORS Accreditation & Camera/Telematics Systems",
+          "notes": "All 11 vehicles fitted with digital tachographs, with weekly data downloads and analysis, FORS accreditation: Silver, Camera systems: Brigade Backeye 360 forward/reverse cameras, Telematics: Microlise vehicle tracking + driver behaviour scoring",
+          "status": "complete"
+        },
+        {
+          "item": "Driver Headcount & Age Profile (Under-25/Over-70 Detail)",
+          "notes": "13 full-time drivers, 1 part-time driver, 1 driver under 25, 0 drivers over 70",
+          "status": "complete"
+        },
+        {
+          "item": "Driver Turnover in the Past 12 Months",
+          "notes": "Driver turnover is 7% in the past 12 months",
+          "status": "complete"
+        },
+        {
+          "item": "Driver Licence Checks, Points & Convictions",
+          "notes": "Programme of online licence checks is quarterly, One serious motoring conviction found: Driver J. Marsh, CU80 (defective tyre), 6 points, 03/2024",
+          "status": "complete"
+        },
+        {
+          "item": "Driver Training, Foreign Drivers & Agency Driver Use",
+          "notes": "New-driver vetting process includes application form, licence copy, accident/conviction history check, references, and driving assessment, Agency drivers receive a 1-day induction and licence check before their first shift, 2 Romanian nationals employed as drivers, both holding full UK licences for 3+ years' residency",
+          "status": "complete"
+        },
+        {
+          "item": "Driver Pre-Employment Checks (References, Application Form & Assessment)",
+          "notes": "Completed job application form; licence and accident/conviction history check; references followed up; driving assessment by the transport manager before employment begins",
+          "status": "complete"
+        },
+        {
+          "item": "Post-Accident Review Process & Driver Accident History Records",
+          "notes": "Formal post-accident interview held with the driver within 48 hours of any at-fault incident, Driver accident history records maintained centrally by the transport manager",
+          "status": "complete"
+        },
+        {
+          "item": "Driver Medical Fitness (DVLA-Notifiable Conditions, Eyesight & Health Screening)",
+          "notes": "No DVLA-notifiable driver medical conditions found, Annual eyesight checks for all drivers, in line with DVLA Group 2 licence requirements",
+          "status": "complete"
+        },
+        {
+          "item": "Driver Mobile Phone/Handheld Device Policy & Pay Structure",
+          "notes": "Company mobiles/handheld devices issued for logistics/route purposes only, hands-free kits fitted to all cabs, use while driving prohibited under the driver handbook, Salaried drivers with an incident-free performance bonus",
+          "status": "complete"
+        },
+        {
+          "item": "Hazardous Locations (Airside/Power Station/Track-Side Deliveries)",
+          "notes": "No airside, power station, MoD, or rail trackside deliveries",
+          "status": "complete"
+        },
+        {
+          "item": "Goods Carried — Ownership (Driver's/Customer's/Mixed)",
+          "notes": "Customer's goods — general haulage carried out on behalf of third-party customers",
+          "status": "complete"
+        },
+        {
+          "item": "Hazardous Goods Carried — UN Class, % of Annual Turnover & ADR-Trained Drivers/DGSA",
+          "notes": "No hazardous goods carried, but fleet operates in a high-risk industry (haulage)",
+          "status": "complete"
+        },
+        {
+          "item": "International Travel Exposure (EU/Non-EU Days Abroad)",
+          "notes": "No vehicles travel abroad",
+          "status": "complete"
+        },
+        {
+          "item": "At Least One Full 12-Month Claims Experience (CCE) Period",
+          "notes": "Yes, at least one full 12-month CCE period",
+          "status": "complete"
+        },
+        {
+          "item": "CCE — Vehicle-Years Exposure Figures",
+          "notes": "Vehicle-years exposure figures are listed in the CCE",
+          "status": "complete"
+        },
+        {
+          "item": "CCE — Claims Paid, Split by Cover (AD/FT/TP)",
+          "notes": "Claims paid, split by cover (AD/FT/TP), are listed in the CCE",
+          "status": "complete"
+        },
+        {
+          "item": "CCE — Claims Outstanding, Split by Cover (AD/FT/TP)",
+          "notes": "Claims outstanding, split by cover (AD/FT/TP), are listed in the CCE",
+          "status": "complete"
+        },
+        {
+          "item": "CCE — Inflation Percentage per Accounting Year",
+          "notes": "Inflation percentage per accounting year is listed in the CCE",
+          "status": "complete"
+        },
+        {
+          "item": "Claims Listing — Per-Claim Loss Type & Liability",
+          "notes": "Per-claim loss types and liability are listed in the Claims Listing",
+          "status": "complete"
+        },
+        {
+          "item": "Claims Listing — Per-Claim Driver & Registration",
+          "notes": "Per-claim drivers and registrations are listed in the Claims Listing",
+          "status": "complete"
+        },
+        {
+          "item": "Claims Listing — Per-Claim Status (Open/Closed) & Financials",
+          "notes": "Per-claim status (open/closed) and financials are listed in the Claims Listing",
+          "status": "complete"
+        },
+        {
+          "item": "Previous Insurer Confirmation",
+          "notes": "Previous insurer confirmation is provided",
+          "status": "complete"
+        }
+      ],
+      "summary_statement": "14 items are complete, 0 items are missing, and no follow-up information request is needed"
+    },
+    "fleet_rating_calculation_id": "7a3c6cef-bdfe-4b65-b73c-9a8c672286b9",
+    "claims_listing_entries_extracted": 12,
+    "claims_experience_periods_extracted": 3,
+    "fleet_rating": {
+      "periods": [
+        {
+          "include": true,
+          "revised_ccpv": 3448.2097186700767,
+          "total_claims": 5,
+          "vehicle_years": 7.82,
+          "revised_claims": 4,
+          "accounting_year": 2023,
+          "claims_smoother": 115000,
+          "claims_frequency": 0.63939,
+          "inflation_factor": 1.075,
+          "total_claims_cost": 141965,
+          "ws_and_nil_claims": 1,
+          "revised_claims_cost": 26965,
+          "inflated_revised_ccpv": 3706.8254475703325,
+          "revised_claims_frequency": 0.51151,
+          "inflated_revised_claims_cost": 28987.375
+        },
+        {
+          "include": true,
+          "revised_ccpv": 4394.924812030075,
+          "total_claims": 3,
+          "vehicle_years": 5.32,
+          "revised_claims": 3,
+          "accounting_year": 2024,
+          "claims_smoother": 0,
+          "claims_frequency": 0.56391,
+          "inflation_factor": 1.05,
+          "total_claims_cost": 23381,
+          "ws_and_nil_claims": 0,
+          "revised_claims_cost": 23381,
+          "inflated_revised_ccpv": 4614.671052631578,
+          "revised_claims_frequency": 0.56391,
+          "inflated_revised_claims_cost": 24550.05
+        },
+        {
+          "include": true,
+          "revised_ccpv": 4020.7711442786076,
+          "total_claims": 4,
+          "vehicle_years": 8.04,
+          "revised_claims": 2,
+          "accounting_year": 2025,
+          "claims_smoother": 0,
+          "claims_frequency": 0.49751,
+          "inflation_factor": 1.025,
+          "total_claims_cost": 32327,
+          "ws_and_nil_claims": 2,
+          "revised_claims_cost": 32327,
+          "inflated_revised_ccpv": 4121.290422885572,
+          "revised_claims_frequency": 0.24876,
+          "inflated_revised_claims_cost": 33135.174999999996
+        }
+      ],
+      "subtotals": {
+        "overall_ccpv": 3903.352219074599,
+        "total_claims": 12,
+        "vehicle_years": 21.18,
+        "revised_claims": 9,
+        "claims_smoother": 115000,
+        "total_claims_cost": 197673,
+        "ws_and_nil_claims": 3,
+        "revised_claims_cost": 82673,
+        "overall_inflated_ccpv": 4092.1907459867803,
+        "overall_claims_frequency": 0.56657,
+        "overall_inflated_claims_cost": 86672.6,
+        "overall_revised_claims_frequency": 0.42493
+      },
+      "override_ccpv": 4092.1907459867803,
+      "inflated_variant": {
+        "ccpv": 4092.1907459867803,
+        "label": "inflated",
+        "vehicle_count": 14,
+        "rate_required_excl_ipt": 88139.49299048449
+      },
+      "override_variant": {
+        "ccpv": 4092.1907459867803,
+        "label": "override",
+        "vehicle_count": 14,
+        "rate_required_excl_ipt": 88139.49299048449
+      },
+      "uninflated_variant": {
+        "ccpv": 3903.352219074599,
+        "label": "uninflated",
+        "vehicle_count": 14,
+        "rate_required_excl_ipt": 84072.20164160673
+      }
+    },
+    "rpv_apportionment": {
+      "base_rpv": {
+        "TPO": 75,
+        "COMP": 105,
+        "LUFT": 35,
+        "TPFT": 90
+      },
+      "categories": [
+        {
+          "count": 0,
+          "cover": "COMP",
+          "vehicle_type": "Car",
+          "category_premium": 0,
+          "rate_per_vehicle": 840
+        },
+        {
+          "count": 0,
+          "cover": "TPFT",
+          "vehicle_type": "Car",
+          "category_premium": 0,
+          "rate_per_vehicle": 720
+        },
+        {
+          "count": 0,
+          "cover": "TPO",
+          "vehicle_type": "Car",
+          "category_premium": 0,
+          "rate_per_vehicle": 600
+        },
+        {
+          "count": 0,
+          "cover": "LUFT",
+          "vehicle_type": "Car",
+          "category_premium": 0,
+          "rate_per_vehicle": 280
+        },
+        {
+          "count": 1,
+          "cover": "COMP",
+          "vehicle_type": "High-performance Cars",
+          "category_premium": 1260,
+          "rate_per_vehicle": 1260
+        },
+        {
+          "count": 0,
+          "cover": "TPFT",
+          "vehicle_type": "High-performance Cars",
+          "category_premium": 0,
+          "rate_per_vehicle": 1080
+        },
+        {
+          "count": 0,
+          "cover": "TPO",
+          "vehicle_type": "High-performance Cars",
+          "category_premium": 0,
+          "rate_per_vehicle": 900
+        },
+        {
+          "count": 0,
+          "cover": "LUFT",
+          "vehicle_type": "High-performance Cars",
+          "category_premium": 0,
+          "rate_per_vehicle": 420
+        },
+        {
+          "count": 0,
+          "cover": "COMP",
+          "vehicle_type": "3.5T",
+          "category_premium": 0,
+          "rate_per_vehicle": 2940
+        },
+        {
+          "count": 0,
+          "cover": "TPFT",
+          "vehicle_type": "3.5T",
+          "category_premium": 0,
+          "rate_per_vehicle": 2520
+        },
+        {
+          "count": 0,
+          "cover": "TPO",
+          "vehicle_type": "3.5T",
+          "category_premium": 0,
+          "rate_per_vehicle": 2100
+        },
+        {
+          "count": 0,
+          "cover": "LUFT",
+          "vehicle_type": "3.5T",
+          "category_premium": 0,
+          "rate_per_vehicle": 980
+        },
+        {
+          "count": 2,
+          "cover": "COMP",
+          "vehicle_type": "7.5T",
+          "category_premium": 7350,
+          "rate_per_vehicle": 3675
+        },
+        {
+          "count": 0,
+          "cover": "TPFT",
+          "vehicle_type": "7.5T",
+          "category_premium": 0,
+          "rate_per_vehicle": 3150
+        },
+        {
+          "count": 0,
+          "cover": "TPO",
+          "vehicle_type": "7.5T",
+          "category_premium": 0,
+          "rate_per_vehicle": 2625
+        },
+        {
+          "count": 0,
+          "cover": "LUFT",
+          "vehicle_type": "7.5T",
+          "category_premium": 0,
+          "rate_per_vehicle": 1225
+        },
+        {
+          "count": 2,
+          "cover": "COMP",
+          "vehicle_type": "18T",
+          "category_premium": 9240,
+          "rate_per_vehicle": 4620
+        },
+        {
+          "count": 0,
+          "cover": "TPFT",
+          "vehicle_type": "18T",
+          "category_premium": 0,
+          "rate_per_vehicle": 3960
+        },
+        {
+          "count": 0,
+          "cover": "TPO",
+          "vehicle_type": "18T",
+          "category_premium": 0,
+          "rate_per_vehicle": 3300
+        },
+        {
+          "count": 0,
+          "cover": "LUFT",
+          "vehicle_type": "18T",
+          "category_premium": 0,
+          "rate_per_vehicle": 1540
+        },
+        {
+          "count": 3,
+          "cover": "COMP",
+          "vehicle_type": "26T/32T",
+          "category_premium": 18270,
+          "rate_per_vehicle": 6090
+        },
+        {
+          "count": 1,
+          "cover": "TPFT",
+          "vehicle_type": "26T/32T",
+          "category_premium": 5220,
+          "rate_per_vehicle": 5220
+        },
+        {
+          "count": 0,
+          "cover": "TPO",
+          "vehicle_type": "26T/32T",
+          "category_premium": 0,
+          "rate_per_vehicle": 4350
+        },
+        {
+          "count": 0,
+          "cover": "LUFT",
+          "vehicle_type": "26T/32T",
+          "category_premium": 0,
+          "rate_per_vehicle": 2030
+        },
+        {
+          "count": 4,
+          "cover": "COMP",
+          "vehicle_type": "44T",
+          "category_premium": 35700,
+          "rate_per_vehicle": 8925
+        },
+        {
+          "count": 0,
+          "cover": "TPFT",
+          "vehicle_type": "44T",
+          "category_premium": 0,
+          "rate_per_vehicle": 7650
+        },
+        {
+          "count": 0,
+          "cover": "TPO",
+          "vehicle_type": "44T",
+          "category_premium": 0,
+          "rate_per_vehicle": 6375
+        },
+        {
+          "count": 0,
+          "cover": "LUFT",
+          "vehicle_type": "44T",
+          "category_premium": 0,
+          "rate_per_vehicle": 2975
+        },
+        {
+          "count": 1,
+          "cover": "COMP",
+          "vehicle_type": "More than 44T",
+          "category_premium": 10500,
+          "rate_per_vehicle": 10500
+        },
+        {
+          "count": 0,
+          "cover": "TPFT",
+          "vehicle_type": "More than 44T",
+          "category_premium": 0,
+          "rate_per_vehicle": 9000
+        },
+        {
+          "count": 0,
+          "cover": "TPO",
+          "vehicle_type": "More than 44T",
+          "category_premium": 0,
+          "rate_per_vehicle": 7500
+        },
+        {
+          "count": 0,
+          "cover": "LUFT",
+          "vehicle_type": "More than 44T",
+          "category_premium": 0,
+          "rate_per_vehicle": 3500
+        },
+        {
+          "count": 0,
+          "cover": "COMP",
+          "vehicle_type": "Special Type",
+          "category_premium": 0,
+          "rate_per_vehicle": 100
+        },
+        {
+          "count": 0,
+          "cover": "TPFT",
+          "vehicle_type": "Special Type",
+          "category_premium": 0,
+          "rate_per_vehicle": 100
+        },
+        {
+          "count": 0,
+          "cover": "TPO",
+          "vehicle_type": "Special Type",
+          "category_premium": 0,
+          "rate_per_vehicle": 100
+        },
+        {
+          "count": 0,
+          "cover": "LUFT",
+          "vehicle_type": "Special Type",
+          "category_premium": 0,
+          "rate_per_vehicle": 100
+        },
+        {
+          "count": 0,
+          "cover": "COMP",
+          "vehicle_type": "Trade Plate",
+          "category_premium": 0,
+          "rate_per_vehicle": 100
+        },
+        {
+          "count": 0,
+          "cover": "TPFT",
+          "vehicle_type": "Trade Plate",
+          "category_premium": 0,
+          "rate_per_vehicle": 100
+        },
+        {
+          "count": 0,
+          "cover": "TPO",
+          "vehicle_type": "Trade Plate",
+          "category_premium": 0,
+          "rate_per_vehicle": 100
+        },
+        {
+          "count": 0,
+          "cover": "LUFT",
+          "vehicle_type": "Trade Plate",
+          "category_premium": 0,
+          "rate_per_vehicle": 100
+        }
+      ],
+      "rate_adequacy": 0.9931983612550481,
+      "target_premium": 88139.49299048449,
+      "vehicles_on_comp": 13,
+      "goal_premium_comp": 81843.81491973561,
+      "assumption_d_holds": true,
+      "flat_fallback_rate": null,
+      "advisory_total_premium": 87540,
+      "rpv_per_unit_weight_comp": 104.39262107109134,
+      "comp_weighted_sum_product": 784,
+      "vehicles_on_cover_excl_luft": 14
+    },
+    "invoice": {
+      "ipt_amount": 0,
+      "rate_adequacy": 0.9931983612550481,
+      "total_payable": 87540,
+      "calculated_gwp": 87540,
+      "discounted_gwp": 87540,
+      "ipt_percentage": 0,
+      "required_premium": 88139.49299048449,
+      "commercial_discount_amount": 0,
+      "commercial_discount_percentage": 0
+    },
+    "key_rating_factors": [
+      "Fleet size and vehicle category mix (14 vehicles: High-performance Cars x1, 7.5T x2, 18T x2, 26T/32T x3, 26T/32T x1, 44T x4, More than 44T x1)",
+      "Claims history: 12 claim(s) across 3 Confirmed Claims Experience period(s)"
+    ]
+  }
+}

@@ -1,0 +1,202 @@
+/*
+ * Design tokens. Cover Compass Go (2026-11-10) takes its accent, text and canvas colours from the
+ * project owner's DESIGN.md (Deep Azure #0284C7, slate text, #F8FAFC canvas). Originally ported from the reference project (cc-poc-frontend/packages/ui/src/tokens/tokens.css).
+ * Components use these through the semantic Tailwind names in tailwind.config.js
+ * (`bg-bg-elevated`, `text-label-secondary`, `bg-tint-green`, ...), never raw colour values.
+ *
+ * Light mode only — the project owner confirmed there will be no dark mode (2026-11-02). Every value
+ * is therefore a fixed colour: the reference's translucent tokens (`--separator`, `--fill`) and its
+ * `color-mix()` tints and callouts are pre-computed here onto the white page, using the reference's
+ * own strengths (tints 12%, callouts 18%). Nothing depends on `color-mix()`, so the colours render
+ * the same in every browser — an earlier version that mixed at runtime showed as plain black and
+ * white wherever `color-mix()` isn't supported.
+ *
+ * Each colour has a hex value (for CSS and inline SVG) and an `-rgb` channel triple, which the
+ * Tailwind mapping uses so opacity modifiers (`ring-orange/40`) keep working.
+ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --bg-rgb: 255 255 255;
+  --bg-grouped: #f8fafc;
+  --bg-grouped-rgb: 248 250 252;
+  --bg-elevated: #ffffff;
+  --bg-elevated-rgb: 255 255 255;
+  --bg-elevated-2: #f5f8fc;
+  --bg-elevated-2-rgb: 245 248 252;
+  --label: #0f172a;
+  --label-rgb: 15 23 42;
+  --label-secondary: #475569;
+  --label-secondary-rgb: 71 85 105;
+  --label-tertiary: #536175;
+  --label-tertiary-rgb: 83 97 117;
+  --accent: #0284c7;
+  --accent-rgb: 2 132 199;
+  --accent-text: #0369a1;
+  --accent-text-rgb: 3 105 161;
+  --on-accent: #ffffff;
+  --on-accent-rgb: 255 255 255;
+  --accent-fill: #0284c7;
+  --accent-fill-rgb: 2 132 199;
+  --accent-fill-hover: #0369a1;
+  --accent-fill-hover-rgb: 3 105 161;
+  --control-border: #7a818d;
+  --control-border-rgb: 122 129 141;
+  --green: #1e9e4a;
+  --green-rgb: 30 158 74;
+  --green-text: #146c33;
+  --green-text-rgb: 20 108 51;
+  --orange: #f59e0b;
+  --orange-rgb: 245 158 11;
+  --orange-text: #8a5a00;
+  --orange-text-rgb: 138 90 0;
+  --red: #dc2626;
+  --red-rgb: 220 38 38;
+  --red-text: #b91c1c;
+  --red-text-rgb: 185 28 28;
+  --indigo: #7c3aed;
+  --indigo-rgb: 124 58 237;
+  --indigo-text: #6d28d9;
+  --indigo-text-rgb: 109 40 217;
+  --gray: #8a919c;
+  --gray-rgb: 138 145 156;
+  --gray-text: #3d4450;
+  --gray-text-rgb: 61 68 80;
+  --waiting: #64748b;
+  --waiting-rgb: 100 116 139;
+  --waiting-text: #475569;
+  --waiting-text-rgb: 71 85 105;
+  --spot-coral: #e5533b;
+  --spot-coral-rgb: 229 83 59;
+  --spot-coral-text: #b4341c;
+  --spot-coral-text-rgb: 180 52 28;
+  --spot-teal: #0f9a8a;
+  --spot-teal-rgb: 15 154 138;
+  --spot-teal-text: #0b6b60;
+  --spot-teal-text-rgb: 11 107 96;
+  --spot-plum: #a23c94;
+  --spot-plum-rgb: 162 60 148;
+  --spot-plum-text: #8a2f7d;
+  --spot-plum-text-rgb: 138 47 125;
+  /* Old Rrelentless burgundy, from the haulage app's logo tile. Unused since the Cover Compass Go logo (2026-11-10). */
+  --logo: #7a2552;
+  --logo-rgb: 122 37 82;
+  --logo-deep: #4a1430;
+  --logo-deep-rgb: 74 20 48;
+  /*
+   * Dashboard chart colours (2026-11-04), checked with the dataviz palette validator. The donuts
+   * pair these with --spot-teal and --spot-coral. --chart-empty is the deliberately neutral "nothing
+   * yet" slice (not yet scored, pending) and the empty ring.
+   */
+  /* Brand series = the app's accent blue (2026-11-24; was the haulage burgundy). */
+  --chart-brand: #0284c7;
+  --chart-green: #1f9d55;
+  --chart-amber: #eda100;
+  --chart-crimson: #c8364d;
+  --chart-empty: #cdd2d9;
+  /* Workflow stages, matching the status pills' hues (indigo scoring, violet-ish working, blue review). */
+  --chart-indigo: #5b4fe0;
+  --chart-orchid: #d667b8;
+  --chart-blue: #2a78d6;
+  --card-edge: #e6ebf2;
+  --card-edge-rgb: 230 235 242;
+  --hero: #0b1b33;
+  --hero-rgb: 11 27 51;
+  --hero-elevated: #24395c;
+  --hero-elevated-rgb: 36 57 92;
+  --hero-label: #ffffff;
+  --hero-label-rgb: 255 255 255;
+  --hero-label-secondary: #c3cee0;
+  --hero-label-secondary-rgb: 195 206 224;
+  --hero-accent-text: #9cc3ff;
+  --hero-accent-text-rgb: 156 195 255;
+  --separator: #e2e8f0;
+  --separator-rgb: 226 232 240;
+  --fill: #f1f5f9;
+  --fill-rgb: 241 245 249;
+  --tint-green: #e4f3e9;
+  --tint-green-rgb: 228 243 233;
+  --tint-orange: #fef3e2;
+  --tint-orange-rgb: 254 243 226;
+  --tint-red: #fbe5e5;
+  --tint-red-rgb: 251 229 229;
+  --tint-indigo: #efe7fd;
+  --tint-indigo-rgb: 239 231 253;
+  --tint-gray: #f1f2f3;
+  --tint-gray-rgb: 241 242 243;
+  --tint-waiting: #eceef1;
+  --tint-waiting-rgb: 236 238 241;
+  --tint-accent: #e0f2fe;
+  --tint-accent-rgb: 224 242 254;
+  --tint-spot-coral: #fceae7;
+  --tint-spot-coral-rgb: 252 234 231;
+  --tint-spot-teal: #e2f3f1;
+  --tint-spot-teal-rgb: 226 243 241;
+  --tint-spot-plum: #f4e8f2;
+  --tint-spot-plum-rgb: 244 232 242;
+  /* Callouts (2026-11-23): softened from an 18% mix to about 8%, so a banner is calm and its
+     dark text reads easily; the tone's 40% ring still gives it a clear edge. */
+  --callout-green: #ebf7ef;
+  --callout-green-rgb: 235 247 239;
+  --callout-orange: #fef6e7;
+  --callout-orange-rgb: 254 246 231;
+  --callout-red: #fdeeee;
+  --callout-red-rgb: 253 238 238;
+  --callout-indigo: #f4effe;
+  --callout-indigo-rgb: 244 239 254;
+  --callout-gray: #f3f4f6;
+  --callout-gray-rgb: 243 244 246;
+  --callout-waiting: #eff1f4;
+  --callout-waiting-rgb: 239 241 244;
+  --callout-accent: #ebf6fe;
+  --callout-accent-rgb: 235 246 254;
+
+  /* Elevation (reference values). */
+  --elev-float: 0 8px 30px rgba(0, 0, 0, 0.12);
+  --elev-raised: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  --elev-card: 0 1px 3px rgba(11, 27, 51, 0.05), 0 8px 24px rgba(11, 27, 51, 0.07);
+  --elev-card-lift: 0 2px 4px rgba(11, 27, 51, 0.06), 0 18px 40px rgba(11, 27, 51, 0.14);
+  --hero-separator: rgba(255, 255, 255, 0.16);
+
+  /* Typography (2026-11-23): DESIGN.md's Hanken Grotesk and JetBrains Mono, loaded from Google
+     Fonts in index.html. They used to come after the system fonts here, so every Mac showed SF Pro
+     and every Windows PC Segoe UI; now the brand fonts lead and the system fonts are the fallback. */
+  --family-text:
+    "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Inter Variable", "Inter", system-ui,
+    "Segoe UI", Roboto, sans-serif;
+  --family-display:
+    "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Inter Variable", "Inter", system-ui,
+    sans-serif;
+  --family-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Radius */
+  --r-control: 8px;
+  --r-card: 12px;
+  --r-sheet: 16px;
+
+  /* Touch targets */
+  --target-min: 2rem;
+
+  /* Motion */
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 200ms;
+  --duration-slow: 300ms;
+
+  /* Materials (sidebar, toolbar): white at 72% / 96% behind a blur. */
+  --material: rgba(255, 255, 255, 0.72);
+  --material-thick: rgba(255, 255, 255, 0.96);
+  --material-filter: saturate(180%) blur(20px);
+
+  /* Focus ring: a 2px solid accent line inside a 40% halo (WCAG 2.2 focus contrast). */
+  --focus-ring: 0 0 0 1px #ffffff, 0 0 0 3px #0b66e4, 0 0 0 6px rgba(11, 102, 228, 0.4);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --material: #ffffff;
+    --material-thick: #ffffff;
+    --material-filter: none;
+  }
+}

@@ -1,0 +1,371 @@
+@import "./tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Base layer and utilities ported from the reference project's theme
+   (cc-poc-frontend/packages/config/tailwind/theme.css, 2026-11-02). */
+@layer base {
+  html {
+    font-family: var(--family-text);
+    background: var(--bg-grouped);
+    color: var(--label);
+    -webkit-font-smoothing: antialiased;
+    text-size-adjust: 100%;
+  }
+  body {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    background: var(--bg-grouped);
+    color: var(--label);
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+  ::selection {
+    background: var(--tint-accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-property: opacity !important;
+    }
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+  .material {
+    background: var(--material);
+    backdrop-filter: var(--material-filter);
+    -webkit-backdrop-filter: var(--material-filter);
+  }
+  .material-thick {
+    background: var(--material-thick);
+    backdrop-filter: var(--material-filter);
+    -webkit-backdrop-filter: var(--material-filter);
+  }
+  /* The navy hero band behind the dashboard title. It carries its own text tokens, so titles,
+     buttons and pills inside it read correctly on navy. */
+  .hero-band {
+    color-scheme: dark;
+    background: var(--hero);
+    color: var(--hero-label);
+    --bg: var(--hero);
+    --bg-rgb: var(--hero-rgb);
+    --bg-elevated: var(--hero-elevated);
+    --bg-elevated-rgb: var(--hero-elevated-rgb);
+    --fill-rgb: 36 57 92;
+    --label: var(--hero-label);
+    --label-rgb: var(--hero-label-rgb);
+    --label-secondary-rgb: var(--hero-label-secondary-rgb);
+    --label-tertiary-rgb: var(--hero-label-secondary-rgb);
+    --separator-rgb: 56 73 99;
+    --accent-text-rgb: var(--hero-accent-text-rgb);
+    --control-border-rgb: var(--hero-label-secondary-rgb);
+    --tint-accent-rgb: 18 58 115;
+    --elev-raised: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --elev-card: none;
+  }
+  /* A faint dot grid behind the top section of a page (CanvasBackdrop). */
+  .canvas-dots {
+    background-image: radial-gradient(rgba(15, 20, 25, 0.16) 1px, transparent 1.5px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse 70% 90% at 78% 40%, black 30%, transparent 80%);
+  }
+  .canvas-fade {
+    mask-image: linear-gradient(to bottom, black 55%, transparent);
+  }
+}
+
+/* Sanitized Markdown report content (CLAUDE.md §8) gets a readable default typographic scale
+   without pulling in the full @tailwindcss/typography plugin for this small a surface. Table,
+   callout (blockquote), and list styling here are deliberately modelled on the client's reference
+   VRI report (`docs/architecture/VRI_Report_Complete.html`) so backend-rendered Markdown reads as
+   close to that visual target as a Markdown pipeline allows (CLAUDE.md §13) — this is styling
+   only, no data is invented.*/
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+  @apply font-semibold text-slate-900 mt-5 mb-2;
+}
+.markdown-content h1 {
+  @apply text-xl;
+}
+.markdown-content h2 {
+  @apply text-base uppercase tracking-wide text-slate-500 border-b border-slate-200 pb-2;
+}
+.markdown-content h3 {
+  @apply text-sm uppercase tracking-wide text-slate-700;
+}
+.markdown-content p {
+  @apply mb-3 leading-relaxed text-sm text-slate-700;
+}
+.markdown-content ul {
+  @apply mb-3 list-none space-y-2 text-sm text-slate-700;
+}
+.markdown-content ul li {
+  @apply flex items-start gap-2;
+}
+.markdown-content ul li::before {
+  content: "\2192";
+  @apply mt-0.5 flex-shrink-0 font-bold text-sky-600;
+}
+.markdown-content ol {
+  @apply mb-3 list-decimal list-inside space-y-1 text-sm text-slate-700;
+}
+.markdown-content strong {
+  @apply font-semibold text-slate-900;
+}
+.markdown-content hr {
+  @apply my-4 border-slate-200;
+}
+
+/* Tables — matches the reference report's `.data-table` (uppercase header row, right-aligned
+   final column, subtle row dividers). */
+.markdown-content table {
+  @apply mb-4 w-full border-collapse text-sm;
+}
+.markdown-content th {
+  @apply border-b-2 border-slate-300 bg-white px-3 py-2 text-left text-xs font-bold uppercase tracking-wide text-slate-800;
+}
+.markdown-content td {
+  @apply border-b border-slate-200 px-3 py-2 text-slate-700;
+}
+.markdown-content tr:last-child td {
+  @apply border-b-0;
+}
+.markdown-content td:last-child {
+  @apply text-right font-medium;
+}
+
+/* Blockquotes — the closest Markdown-native equivalent to the reference report's colour-coded
+   callout/finding boxes; kept a single neutral "info" tone rather than success/warning/critical
+   since severity can't be reliably inferred from prose without fabricating a classification the
+   API doesn't provide (CLAUDE.md §13). */
+.markdown-content blockquote {
+  @apply mb-3 rounded-md border-l-4 border-sky-500 bg-sky-50 px-4 py-3 text-sm text-slate-700;
+}
+.markdown-content blockquote p:last-child {
+  @apply mb-0;
+}
+
+/* In-app Markdown (`MarkdownRenderer variant="app"`, the Review step), in the reference project's
+   tokens: headings with an accent rule, accent bullets, the reference's table (white header with a
+   hairline, rounded card edge) and accent callouts. Report documents keep the rules above. */
+.markdown-app h1,
+.markdown-app h2 {
+  @apply mb-3 mt-5 flex items-center gap-2 border-0 pb-0 text-title-3 normal-case tracking-normal text-label first:mt-0;
+}
+.markdown-app h2::before,
+.markdown-app h1::before {
+  content: "";
+  @apply h-4 w-1 shrink-0 rounded-full bg-accent;
+}
+.markdown-app h3 {
+  @apply mb-2 mt-4 text-footnote font-semibold uppercase tracking-normal text-accent-text;
+}
+.markdown-app p,
+.markdown-app ul,
+.markdown-app ol {
+  @apply text-body text-label;
+}
+.markdown-app ul li::before {
+  content: "";
+  @apply mt-[0.45rem] size-1.5 rounded-full bg-accent;
+}
+.markdown-app ol {
+  @apply list-inside marker:font-semibold marker:text-accent-text;
+}
+.markdown-app strong {
+  @apply text-label;
+}
+.markdown-app table {
+  @apply overflow-hidden rounded-control border border-separator text-body;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.markdown-app th {
+  @apply border-b border-separator bg-bg-elevated px-3 py-2 text-footnote font-semibold normal-case tracking-normal text-label;
+}
+.markdown-app td {
+  @apply border-b border-separator px-3 py-2 text-label;
+}
+.markdown-app tr:last-child td {
+  @apply border-b-0;
+}
+.markdown-app td:last-child {
+  @apply font-semibold tabular;
+}
+.markdown-app blockquote {
+  @apply rounded-card border-0 bg-callout-accent px-4 py-3 text-callout text-label ring-1 ring-inset ring-accent/40;
+}
+
+/* Report design system — full-width tables, after the reference VRI Determination Report
+   PDF (`docs/architecture/VRI_Determination_Report_Friend_Haulage_Ltd_1.pdf`). Scoped to
+   `.report-document table` so it applies uniformly across every hand-styled `<table>` in
+   `StructuredSummarySections.tsx`/`ClientQuoteDocument.tsx` without editing each one — a
+   descendant-selector rule like this has higher specificity than the single-class Tailwind
+   utilities already on each `<th>`/`<td>`, so it wins without needing `!important`. */
+.report-document table {
+  @apply w-full border-collapse text-sm;
+}
+/* No zebra striping: every page is plain white (client request, 2026-11-02); rows are separated
+   by their own bottom borders. */
+
+/* Report PDF export (CLAUDE.md — "convert HTML to PDF via print option"): print the
+   .report-document (ReportDocument.tsx) alone via the browser's native print dialog, with
+   app chrome hidden by the print:hidden utility already applied where it's rendered. */
+@media print {
+  @page {
+    margin: 1.5cm;
+  }
+  body {
+    background: white;
+  }
+  /* Each top-level report section starts its own printed page — matching the reference PDF's
+     own one-section-per-page layout. This is NOT the same mechanism as
+     `break-inside: avoid` below (that one was tried at the section level and reverted — see the
+     history in the next comment): `break-before: page` only forces a section to *start* a fresh
+     page, it never tries to keep an oversized section from splitting, so it can't reproduce that
+     regression. The very first `.report-section` in the document is unaffected (a forced break
+     before the first fragment of a print job is a no-op per the CSS Fragmentation spec), so this
+     doesn't insert a blank page after the cover. */
+  .report-document .report-section {
+    break-before: page;
+  }
+  /* NOT `.report-document section { break-inside: avoid }` — a report has ~12-15 top-level
+     sections (one per structured-summary block, plus one per Markdown section), and forcing
+     every one of them to avoid splitting means any section taller than the space left on the
+     current page jumps whole to a fresh one, wasting the rest of the current page. With that
+     many variably-sized sections stacked up, that compounds into several times the real page
+     count (confirmed: a ~7-8 page on-screen report printed at ~22 pages before this was
+     narrowed to just the small atomic pieces below, where an awkward mid-split actually looks
+     bad and forcing the whole piece onto one page costs little). */
+  .report-document table tr,
+  .report-document .print-avoid-break {
+    break-inside: avoid;
+  }
+  /* Keeps a sub-heading (a `ColumnBox` title, a `NextStepsGroup` navy header bar) glued to
+     whatever renders immediately after it, so it can never be stranded alone at the bottom of a
+     page while its content starts fresh on the next one. Needed once those components stopped
+     wrapping their *entire* content in `print-avoid-break` (a long Fact-Finder Checklist/
+     Assumptions/Next Steps block, forced atomic, could exceed the space left after the section's
+     own "SECTION 0X" heading and get pushed whole to the next page — orphaning that heading in
+     exactly the same way). Individual rows/steps already avoid splitting mid-item via the rules
+     above, so the fix is letting the block paginate between rows/items instead of treating it as
+     one indivisible unit. */
+  .report-document .print-keep-with-next {
+    break-after: avoid;
+  }
+  /* Browsers drop background colours/gradients from print by default — without this the header
+     banner, status badge, and callout boxes would print as plain white/black text, losing the
+     visual match with the reference report entirely. */
+  .report-document,
+  .report-document * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Client feedback (2026-09-07): the on-screen spacing (generous padding/margins, meant for
+     comfortable browser reading) was carrying straight into print unchanged, so a page's worth
+     of on-screen content routinely spilled a few lines onto the next printed page instead of
+     landing on a clean page boundary. These retarget the specific Tailwind spacing utilities the
+     report components already use, scoped to `.report-document` and print only — screen-mode
+     padding/margins are untouched, since there the generous spacing is a fine (and deliberate)
+     on-screen affordance, not a print pain point. Horizontal (px-*) spacing is left alone —
+     page count is driven by vertical height, not width, on this single-column layout. (The
+     original trigger for this — the old "Quotation" invoice-breakdown section splitting across
+     pages 1/2 — no longer exists: that section was removed 2026-09-08 as redundant with the
+     letterhead cover's own headline premium, and every top-level section now gets its own printed
+     page via `break-before: page` below regardless. These overrides are kept because they still
+     help every section's *internal* content fit its own page cleanly.) */
+  .report-document .py-10 { padding-top: 1rem; padding-bottom: 1rem; }
+  .report-document .py-8 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  .report-document .py-6 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .report-document .py-5 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .report-document .py-3 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+  .report-document .py-2 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .report-document .pb-3 { padding-bottom: 0.5rem; }
+  .report-document .p-8 { padding: 1rem; }
+  .report-document .p-6 { padding: 0.75rem; }
+  .report-document .p-5 { padding: 0.625rem; }
+  .report-document .p-4 { padding: 0.5rem; }
+  .report-document .p-3 { padding: 0.5rem; }
+  .report-document .mb-6 { margin-bottom: 0.75rem; }
+  .report-document .mb-4 { margin-bottom: 0.5rem; }
+  .report-document .mb-3 { margin-bottom: 0.5rem; }
+  .report-document .mt-4 { margin-top: 0.5rem; }
+  .report-document .mt-6 { margin-top: 0.5rem; }
+  .report-document .space-y-8 > * + * { margin-top: 1rem; }
+  .report-document .space-y-6 > * + * { margin-top: 0.75rem; }
+  .report-document .space-y-4 > * + * { margin-top: 0.5rem; }
+  .report-document .space-y-3 > * + * { margin-top: 0.5rem; }
+
+  /* Shrinks every "hero number" (the big-figure pattern used for the VRI Determination section's
+     headline premium, the legacy VRI decision card, and the client-quote export's own headline
+     amount — all `.text-5xl`) so each fits comfortably within its own section's printed page
+     alongside the rest of that section's content. */
+  .report-document .text-5xl {
+    font-size: 2rem;
+    line-height: 1.2;
+  }
+
+  /* Cover page (ReportCoverPage.tsx) spacing trim, same rationale as the generic overrides above
+     — this component uses asymmetric top/bottom padding utilities (for the hero-panel/
+     overlapping-card layout) that the symmetric py- rules above don't match, so it needs its
+     own entries. */
+  .report-document .report-cover .pt-10 { padding-top: 0.75rem; }
+  .report-document .report-cover .pt-12 { padding-top: 0.75rem; }
+  .report-document .report-cover .pb-20 { padding-bottom: 3rem; }
+  .report-document .report-cover .pb-10 { padding-bottom: 1.5rem; }
+  .report-document .report-cover.pb-8 { padding-bottom: 1rem; }
+  .report-document .report-cover .pt-10.pb-2 { padding-top: 1.5rem; padding-bottom: 0.5rem; }
+  .report-document .report-cover .-mt-14 { margin-top: -1.75rem; }
+  .report-document .report-cover h1 {
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+}
+
+/* PollingBanner's indeterminate progress sweep. */
+@keyframes polling-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.polling-bar {
+  animation: polling-bar 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .polling-bar {
+    animation: none;
+  }
+}
+
+/* Fact Finder Autofill's reading bar (2026-11-11): a segment sweeping across. */
+@keyframes ff-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}

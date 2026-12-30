@@ -1,0 +1,3789 @@
+openapi: 3.0.3
+info:
+  title: Relentless AI Platform API
+  description: >
+    Phase 1/2 core API surface, v4.0. Every route is explicitly prefixed
+    /api/v1 so a future /api/v2 can be introduced additively. v4.0 adds:
+    Underwriter request-replacement/request-additional-documents authority
+    with Company Admin override; the Model Routing Policy compliance stance
+    is now a stated principle (no system-level block on provider selection,
+    mandatory audit trail); GPU infrastructure is not required in Phase 1/2 —
+    the self-hosted provider is CPU-based until a future phase introduces
+    GPU. Carried from v3.0: Company Settings; the three-tier Prompt Library;
+    login/logout audit capture; the document format support matrix. Phase 2
+    additions are marked inline with the x-phase extension. This
+    specification is the contract for frontend integration and the basis for
+    contract testing (schemathesis) in CI, including the RBAC matrix (see
+    docs/architecture/BACKEND_IMPLEMENTATION_BLUEPRINT.md §4.3).
+  version: "4.0.0"
+  contact:
+    name: Phoenix Innovate
+    email: jeevan@phoenixinnovate.co.uk
+
+servers:
+  - url: https://api.dev.relentless-ai-platform.example.co.uk
+    description: Development (separate AWS account)
+  - url: https://api.relentless-ai-platform.example.co.uk
+    description: Production (separate AWS account)
+
+security:
+  - cognitoAuth: []
+
+tags:
+  - name: session
+  - name: companies
+  - name: company-settings
+  - name: prompt-library
+  - name: users
+  - name: brokers
+  - name: submissions
+  - name: fleet
+  - name: risk-scoring
+  - name: fact-finder-comparison
+  - name: documents
+  - name: ai-analysis
+  - name: ai-reviews
+  - name: reports
+  - name: approvals
+  - name: audit
+  - name: timeline
+  - name: notifications
+  - name: dashboard
+  - name: search
+  - name: health
+
+paths:
+  /api/v1/health:
+    get:
+      tags: [health]
+      summary: Verbose human-readable status
+      security: []
+      responses:
+        "200": { description: OK }
+  /api/v1/ready:
+    get:
+      tags: [health]
+      summary: Readiness probe — checks DB/Redis connectivity
+      security: []
+      responses:
+        "200": { description: Ready }
+        "503": { description: Not ready }
+  /api/v1/live:
+    get:
+      tags: [health]
+      summary: Liveness probe — process is up
+      security: []
+      responses:
+        "200": { description: Alive }
+
+  /api/v1/me:
+    get:
+      tags: [session]
+      summary: Resolve the current authenticated user
+      responses:
+        "200":
+          description: Current user profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserProfile" }
+
+  /api/v1/me/change-password:
+    post:
+      tags: [session]
+      summary: >
+        Change my own password. Requires `current_password` (verified via the same credential
+        check `POST /auth/login` uses) — distinct from `POST /users/{userId}/reset-password`,
+        which is an admin acting on someone else and needs no password at all. See `CLAUDE.md`'s
+        "Self-Service Change Password" entry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "204": { description: Password changed }
+
+  /api/v1/auth/login:
+    post:
+      tags: [session]
+      summary: >
+        Log in with email/password. Backend-mediated (ADR-0003): the frontend
+        never talks to Cognito directly — this endpoint calls Cognito's Admin
+        APIs (`AdminInitiateAuth`) server-side and returns a bearer token. Not
+        present in v3.0/v4.0's original wording, which assumed the frontend
+        authenticated against Cognito directly.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Bearer token — use as `Authorization Bearer <access_token>`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResponse" }
+        "401": { description: Invalid email or password }
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [session]
+      summary: >
+        Swap the refresh token from login for a new access token, so the user
+        stays logged in past the access token's 1-hour lifetime. No
+        Authorization header needed (the access token may already have
+        expired). Backend-mediated like login (ADR-0003): calls Cognito's
+        `AdminInitiateAuth` with `REFRESH_TOKEN_AUTH`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "200":
+          description: New access token (same shape as login)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResponse" }
+        "401": { description: Refresh token invalid, expired or revoked — log in again }
+
+  /api/v1/auth/login-event:
+    post:
+      tags: [session]
+      summary: >
+        Internal endpoint, primarily invoked by a Cognito Post-Authentication
+        Lambda trigger (IAM/shared-secret authenticated) to guarantee login
+        is always audited even if the frontend never calls it directly.
+      security: []
+      responses:
+        "202": { description: Login event recorded }
+
+  /api/v1/auth/logout-event:
+    post:
+      tags: [session]
+      summary: >
+        Called by the frontend on explicit sign-out. Note: this only captures
+        deliberate logouts, not session/token expiry — there is no Cognito
+        trigger equivalent for expiry, so that case is not audited as a
+        logout event. Optionally send the refresh token in the body to revoke
+        it, so it can't be used to stay logged in after sign-out.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LogoutEventRequest" }
+      responses:
+        "202": { description: Logout event recorded }
+
+  /api/v1/companies:
+    get:
+      tags: [companies]
+      summary: List companies (Super Admin only)
+      parameters:
+        - $ref: "#/components/parameters/qParam"
+      responses:
+        "200":
+          description: Paginated list of companies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Company" } }
+                  page: { $ref: "#/components/schemas/PageInfo" }
+    post:
+      tags: [companies]
+      summary: >
+        Create a new tenant company and auto-invite its first Company Admin
+        (Super Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompanyCreateRequest" }
+      responses:
+        "201":
+          description: Company created; first Company Admin invited to `email`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompanyCreateResponse" }
+
+  /api/v1/companies/{companyId}:
+    parameters: [{ $ref: "#/components/parameters/companyId" }]
+    get:
+      tags: [companies]
+      summary: Get company details
+      responses:
+        "200":
+          description: Company
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Company" }
+    patch:
+      tags: [companies]
+      summary: Update company core details (own Company Admin, or Super Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompanyUpdateRequest" }
+      responses:
+        "200":
+          description: Updated company
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Company" }
+    delete:
+      tags: [companies]
+      summary: Soft-delete a company (Super Admin only)
+      responses:
+        "204": { description: Company soft-deleted }
+
+  /api/v1/companies/{companyId}/suspend:
+    parameters: [{ $ref: "#/components/parameters/companyId" }]
+    post:
+      tags: [companies]
+      summary: Suspend a company (Super Admin only)
+      responses:
+        "200": { description: Company suspended }
+
+  /api/v1/companies/{companyId}/settings:
+    parameters: [{ $ref: "#/components/parameters/companyId" }]
+    get:
+      tags: [company-settings]
+      summary: Get company settings (branding, locale, AI defaults, retention, feature flags)
+      responses:
+        "200":
+          description: Company settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompanySettings" }
+    patch:
+      tags: [company-settings]
+      summary: Update company settings (Company Admin, own company; Super Admin, any company)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompanySettingsUpdateRequest" }
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompanySettings" }
+
+  /api/v1/companies/{companyId}/prompt-templates:
+    parameters: [{ $ref: "#/components/parameters/companyId" }]
+    get:
+      tags: [prompt-library]
+      summary: List company-tier prompt templates
+      responses:
+        "200":
+          description: Company prompt templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PromptTemplate" }
+    post:
+      tags: [prompt-library]
+      summary: Create/override a company-tier prompt template (Company Admin, own company; Super Admin, any company)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromptTemplateCreateRequest" }
+      responses:
+        "201":
+          description: Prompt template created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromptTemplate" }
+
+  /api/v1/prompt-templates/global:
+    get:
+      tags: [prompt-library]
+      summary: List global-tier prompt templates (platform defaults)
+      responses:
+        "200":
+          description: Global prompt templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PromptTemplate" }
+    post:
+      tags: [prompt-library]
+      summary: Create/update a global-tier prompt template (Super Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromptTemplateCreateRequest" }
+      responses:
+        "201":
+          description: Global prompt template created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromptTemplate" }
+
+  /api/v1/companies/{companyId}/notification-preferences:
+    parameters: [{ $ref: "#/components/parameters/companyId" }]
+    get:
+      tags: [notifications]
+      summary: Get company notification preferences
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPreferences" }
+    patch:
+      tags: [notifications]
+      summary: Update company notification preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotificationPreferences" }
+      responses:
+        "200":
+          description: Updated preferences
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPreferences" }
+
+  /api/v1/companies/{companyId}/approval-rules:
+    x-phase: 2
+    parameters: [{ $ref: "#/components/parameters/companyId" }]
+    get:
+      tags: [approvals]
+      summary: Get configurable approval/escalation rules (Phase 2 — schema/API ready, no automatic enforcement in Phase 1/2 per §9.2)
+      responses:
+        "200":
+          description: Approval rules
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRules" }
+
+  /api/v1/users:
+    get:
+      tags: [users]
+      summary: List users (scoped to caller's company unless Super Admin)
+      parameters:
+        - $ref: "#/components/parameters/qParam"
+        - $ref: "#/components/parameters/companyIdFilter"
+      responses:
+        "200":
+          description: Paginated list of users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/UserProfile" } }
+                  page: { $ref: "#/components/schemas/PageInfo" }
+
+  /api/v1/users/invite:
+    post:
+      tags: [users]
+      summary: >
+        Invite a user. Super Admin -> Company Admin or Broker (any company); Company
+        Admin -> Underwriter or Broker (own company only); Underwriter -> Broker (own
+        company only). Expanded from v3.0/v4.0's original Company Admin/Super Admin-only
+        wording at the developer's explicit request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationCreateRequest" }
+      responses:
+        "201":
+          description: Invitation created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invitation" }
+
+  /api/v1/users/{userId}:
+    parameters: [{ $ref: "#/components/parameters/userId" }]
+    get:
+      tags: [users]
+      summary: Get a user
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserProfile" }
+    patch:
+      tags: [users]
+      summary: Update a user's role or status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserUpdateRequest" }
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserProfile" }
+    delete:
+      tags: [users]
+      summary: Soft-delete (deactivate) a user
+      responses:
+        "204": { description: Deactivated }
+
+  /api/v1/users/{userId}/reset-password:
+    parameters: [{ $ref: "#/components/parameters/userId" }]
+    post:
+      tags: [users]
+      summary: >
+        Reset a user's password (Super Admin any user; Company Admin own-company users only). A
+        fresh temporary password is set as the user's real credential (Cognito, or the local
+        dev/test hash) and emailed to them — a real reset, not a "reset requested" notice. See
+        `CLAUDE.md`'s "Forgot Password — Wired Up For Real" entry for why this used to be a
+        log-only stub.
+      responses:
+        "202": { description: Password reset and the new temporary password emailed to the user }
+
+  /api/v1/invitations:
+    get:
+      tags: [users]
+      summary: >
+        List invitations (scoped to caller's company unless Super Admin). Filter
+        `status=pending` to see who hasn't accepted their invitation yet — added
+        alongside the invite-authority expansion (Super Admin/Company Admin/Underwriter,
+        see `POST /users/invite`) at the developer's explicit request; not present in
+        v3.0/v4.0's original wording, which had no way to view outstanding invitations
+        at all.
+      parameters:
+        - $ref: "#/components/parameters/companyIdFilter"
+        - name: status
+          in: query
+          description: Filter by computed invitation status
+          schema: { $ref: "#/components/schemas/InvitationStatus" }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: Paginated list of invitations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Invitation" } }
+                  page: { $ref: "#/components/schemas/PageInfo" }
+
+  /api/v1/invitations/{token}/accept:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [users]
+      summary: Accept an invitation, set password, and complete profile
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationAcceptRequest" }
+      responses:
+        "200":
+          description: Account activated (status -> active, "Ready")
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserProfile" }
+
+  /api/v1/brokers:
+    get:
+      tags: [brokers]
+      summary: >
+        List external broker company/contact directory records (e.g. "CFC Limited" / "John
+        Smith") — an external broker who requests quotes but may not hold platform login,
+        distinct from Identity's own broker-role Users. Scoped to caller's own company unless
+        Super Admin. Open to any authenticated company user (not just Company Admin/Super Admin)
+        so an Underwriter/Broker can look up an existing record to attribute a submission to it.
+      parameters:
+        - $ref: "#/components/parameters/companyIdFilter"
+        - name: search
+          in: query
+          description: Case-insensitive substring match against company_name/first_name/last_name.
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: >
+            Paginated list of brokers. Uses this codebase's real, established flat envelope
+            ({items, total, page, page_size}) — see the Submission list endpoint's own note.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Broker" } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  page_size: { type: integer }
+    post:
+      tags: [brokers]
+      summary: >
+        Add an external broker company/contact (Company Admin or Underwriter, own company; or
+        Super Admin — pass company_id explicitly to add to another company, same pattern as
+        POST /users/invite). Underwriter authority mirrors POST /users/invite's existing
+        "Underwriter may invite a Broker" rule — Underwriter may create but may not
+        update/delete/restore an existing broker (Company Admin/Super Admin only for those).
+        Set grant_login=true to also send this contact a platform-login invitation (role=broker)
+        via the existing invitation flow — email is then required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrokerCreateRequest" }
+      responses:
+        "201":
+          description: Broker created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Broker" }
+        "400": { description: grant_login was true but no email was supplied }
+
+  /api/v1/brokers/{brokerId}:
+    parameters:
+      - name: brokerId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [brokers]
+      summary: Get a broker directory record
+      responses:
+        "200":
+          description: The broker
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Broker" }
+        "404": { description: Not found }
+    patch:
+      tags: [brokers]
+      summary: Update a broker's details (Company Admin own-company/Super Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrokerUpdateRequest" }
+      responses:
+        "200":
+          description: Updated broker
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Broker" }
+    delete:
+      tags: [brokers]
+      summary: Soft-delete a broker (Company Admin own-company/Super Admin only)
+      responses:
+        "204": { description: Deleted }
+
+  /api/v1/brokers/{brokerId}/restore:
+    parameters:
+      - name: brokerId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [brokers]
+      summary: Restore a soft-deleted broker (Company Admin own-company/Super Admin only)
+      responses:
+        "200":
+          description: Restored broker
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Broker" }
+
+  /api/v1/submissions:
+    get:
+      tags: [submissions]
+      summary: >
+        List submissions, enriched for at-a-glance status/progress. Super Admin -> all companies;
+        Company Admin/Underwriter -> own company, all brokers; Broker -> own only. Note: `qParam`
+        (free-text search) is documented but not implemented by this endpoint — omit it.
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/SubmissionStatus" }
+        - $ref: "#/components/parameters/companyIdFilter"
+        - $ref: "#/components/parameters/brokerIdFilter"
+        - $ref: "#/components/parameters/underwriterIdFilter"
+        - $ref: "#/components/parameters/dateFromFilter"
+        - $ref: "#/components/parameters/dateToFilter"
+      responses:
+        "200":
+          description: >
+            Paginated list of submissions. Uses this codebase's real, established flat envelope
+            ({items, total, page, page_size}), not a nested {items, page: PageInfo} shape — see
+            PageInfo's own description.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/SubmissionListItem" } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  page_size: { type: integer }
+    post:
+      tags: [submissions]
+      summary: Create a submission — any company user, own or on behalf of another user in their company (ADR-0004 — open workflow RBAC for the POC phase)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmissionCreateRequest" }
+      responses:
+        "201":
+          description: Submission created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Submission" }
+
+  /api/v1/submissions/{submissionId}:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [submissions]
+      summary: Get submission details
+      responses:
+        "200":
+          description: Submission
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Submission" }
+    patch:
+      tags: [submissions]
+      summary: Edit submission metadata (any company user or Super Admin; Broker limited to their own submission while still a draft — ADR-0004)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmissionUpdateRequest" }
+      responses:
+        "200":
+          description: Updated submission
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Submission" }
+
+  /api/v1/submissions/{submissionId}/status:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    patch:
+      tags: [submissions]
+      summary: >
+        Transition submission status (11-state lifecycle). Role not stated in
+        v3.0/v4.0's wording — implemented scoped identically to GET
+        /submissions/{id}'s visibility rule (Super Admin any; Company
+        Admin/Underwriter own company; Broker own submission). The full
+        state-transition graph is not enforced (the document that would define
+        one, v3.0, is absent from this repo) beyond one guard: nothing
+        transitions out of `archived`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmissionStatusUpdateRequest" }
+      responses:
+        "200":
+          description: Updated submission
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Submission" }
+
+  /api/v1/submissions/{submissionId}/assign:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    post:
+      tags: [submissions]
+      summary: >
+        Assign/reassign the underwriter and/or broker on a submission — any
+        company user, own company, or Super Admin, any company (ADR-0004:
+        open workflow RBAC for the POC phase, superseding the prior
+        "Company Admin only" restriction).
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmissionAssignRequest" }
+      responses:
+        "200":
+          description: Updated submission
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Submission" }
+
+  /api/v1/submissions/{submissionId}/request-additional-documents:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    post:
+      tags: [submissions]
+      summary: >
+        Request documents not yet uploaded at all (distinct from
+        rejecting/replacing an existing one, blueprint §9.3) — any company
+        user, own submission/company (ADR-0004). Transitions the submission
+        to documents_pending and is always audited
+        (additional_documents_requested). Also writes `reason` as a
+        SubmissionComment (comment_type=additional_documents_request), so
+        the request message is visible via GET .../comments and the
+        enriched GET .../timeline, not only on the internal status-history
+        row.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties: { reason: { type: string } }
+      responses:
+        "200":
+          description: Submission transitioned to documents_pending
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Submission" }
+
+  /api/v1/submissions/{submissionId}/comments:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [submissions]
+      summary: >
+        List comments on a submission — not present in v3.0/v4.0's wording
+        (only POST was defined); added to fill an obvious gap (a write-only
+        resource), same class as GET /invitations. Scoped identically to
+        GET /submissions/{id}'s visibility rule.
+      responses:
+        "200":
+          description: Comments, oldest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/SubmissionComment" } }
+    post:
+      tags: [submissions]
+      summary: >
+        Comment on a submission — the communication thread between broker and underwriter. Role
+        not stated — scoped identically to GET /submissions/{id}'s visibility rule. Every comment
+        is audited (comment_added, is_timeline_event=true) and appears on GET .../timeline.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommentCreateRequest" }
+      responses:
+        "201":
+          description: Comment recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubmissionComment" }
+
+  /api/v1/submissions/{submissionId}/timeline:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [timeline]
+      summary: >-
+        Curated communication thread + activity timeline for a submission (subset of the audit
+        log, is_timeline_event = true), enriched with the actor's name/role and, for comment/
+        document/additional-documents-request events, the underlying message/filename. No role
+        restriction — gated by this same visibility rule as GET /submissions/{id}. A Broker's view
+        additionally excludes internal underwriting-workflow moments (AI review completion, report
+        approve/reject) that ReportingService's own visibility rule already keeps hidden from
+        Brokers pre-publish — only report_published is the Broker-relevant report milestone.
+      responses:
+        "200":
+          description: Timeline events, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TimelineEvent" }
+
+  /api/v1/submissions/{submissionId}/documents:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [documents]
+      summary: >
+        List all documents attached to a submission — not present in
+        v3.0/v4.0's wording (only POST was defined); added to fill an obvious
+        gap, same class as GET /invitations. Scoped identically to GET
+        /submissions/{id}'s visibility rule.
+      responses:
+        "200":
+          description: Documents attached to the submission
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Document" } }
+    post:
+      tags: [documents]
+      summary: >
+        Register a batch of document uploads (1–20 per request) — creates one
+        logical document + version 1 per item (returns one S3 presigned POST
+        target per item, in the same order as submitted). Supported formats:
+        PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, CSV, TXT, RTF, XML, JSON, HTML (see
+        blueprint §7). All-or-nothing: if any item fails validation, none are
+        created. Any company user, scoped to their own submission/company
+        (ADR-0004: open workflow RBAC for the POC phase). An optional
+        batch-level `comment` (e.g. explaining what's attached in response
+        to an additional_documents_request) creates a linked
+        SubmissionComment visible via GET .../comments and .../timeline.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentBatchUploadRequest" }
+      responses:
+        "201":
+          description: Documents (v1 each) created with presigned upload targets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentBatchUploadResponse" }
+
+  /api/v1/submissions/{submissionId}/vehicles:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [fleet]
+      summary: >
+        List every Vehicle Schedule row attached to a Haulage Fleet submission (ADR-0005). Any
+        company user, own submission/company (ADR-0004).
+      responses:
+        "200":
+          description: Vehicle Schedule rows
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Vehicle" } }
+    post:
+      tags: [fleet]
+      summary: >
+        Add one Vehicle Schedule row (make/model/type-band/cover/registration) to a submission —
+        the manual-entry alternative to document-upload extraction. Any company user, own
+        submission/company (ADR-0004).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VehicleCreateRequest" }
+      responses:
+        "201":
+          description: Vehicle Schedule row created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Vehicle" }
+
+  /api/v1/fleet-vehicles/{vehicleId}:
+    parameters: [{ $ref: "#/components/parameters/vehicleId" }]
+    delete:
+      tags: [fleet]
+      summary: Soft-delete a Vehicle Schedule row. Any company user, own submission/company (ADR-0004).
+      responses:
+        "204":
+          description: Vehicle soft-deleted
+
+  /api/v1/submissions/{submissionId}/claims-experience-periods:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [fleet]
+      summary: >
+        List every Confirmed Claims Experience (CCE) period attached to a submission — one row
+        per 12-month policy period (see docs/ai-analysis/HAULAGE_FLEET_KNOWLEDGE_BASE.md §2.3).
+      responses:
+        "200":
+          description: CCE periods
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ClaimsExperiencePeriod" }
+    post:
+      tags: [fleet]
+      summary: >
+        Add one CCE period to a submission. `total_claims_cost` on the response is computed
+        (paid + outstanding across all three cover components) — never sent in the request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClaimsExperiencePeriodCreateRequest" }
+      responses:
+        "201":
+          description: CCE period created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaimsExperiencePeriod" }
+
+  /api/v1/submissions/{submissionId}/claims-listing-entries:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [fleet]
+      summary: >
+        List every individual claim in a submission's detailed Claims Listing (see
+        docs/ai-analysis/HAULAGE_FLEET_KNOWLEDGE_BASE.md §2.4). Not consumed by the rating engine
+        itself (which only needs the CCE's aggregate figures) — this is the data set a future
+        claims root-cause capability would operate on (out of scope this pass).
+      responses:
+        "200":
+          description: Claims listing entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ClaimsListingEntry" }
+    post:
+      tags: [fleet]
+      summary: Add one individual claim to a submission's Claims Listing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClaimsListingEntryCreateRequest" }
+      responses:
+        "201":
+          description: Claims listing entry created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaimsListingEntry" }
+
+  /api/v1/submissions/{submissionId}/fleet-rating-calculations:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [fleet]
+      summary: >
+        List every fleet-rating calculation ever run for a submission, newest first — the full
+        calculation history (nothing is ever overwritten; each row is an immutable snapshot,
+        ADR-0005).
+      responses:
+        "200":
+          description: Fleet rating calculations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FleetRatingCalculation" }
+    post:
+      tags: [fleet]
+      summary: >
+        Run the deterministic fleet-rating + RPV-apportionment engine
+        (app.fleet.domain.rating_engine, ADR-0005) against the submission's currently persisted
+        Vehicle Schedule + CCE periods, and persist an immutable snapshot of every intermediate
+        value — the "faithfully applied methodology" evidence behind Challenges 1/3. Requires at
+        least one CCE period to already be recorded (400 otherwise). Also wraps the result into an
+        AIReview (response's ai_review_id) so it can immediately be passed to
+        POST /ai-reviews/{id}/select to produce a Report — see FRONTEND_CLIENT_DEMO_GUIDE.md §6a.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FleetRatingCalculationRequest" }
+      responses:
+        "201":
+          description: Fleet rating calculation result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FleetRatingCalculation" }
+
+  /api/v1/submissions/{submissionId}/fleet-rating-calculations/latest:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [fleet]
+      summary: Get the most recent fleet-rating calculation for a submission (404 if none exists yet).
+      responses:
+        "200":
+          description: Most recent fleet rating calculation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FleetRatingCalculation" }
+
+  # --- Haulage Fleet Risk Scoring (added 2026-10-30, ADR-0009, FRONTEND_CLIENT_DEMO_GUIDE.md §6d).
+  # Every operation below is limited to internal roles (Super Admin, Company Admin, Underwriter);
+  # a Broker always gets 403 — a narrow, documented exception to ADR-0004.
+  # The Risk Scoring portal sends the request header `X-Risk-Scoring-Enforced: true` on EVERY call
+  # (not only these); it makes the VRI lock (409 risk_scoring_incomplete) apply to that portal's
+  # requests only, so the existing portal, which never sends it, keeps working unchanged.
+  /api/v1/risk-scoring/question-sets/active:
+    get:
+      tags: [risk-scoring]
+      summary: The active question set and scoring rules (questions, options with points, ranges, bands).
+      responses:
+        "200":
+          description: Active question set and rule set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RiskQuestionSetResponse" }
+        "403": { description: Broker }
+
+  /api/v1/risk-scoring/reference-data:
+    post:
+      tags: [risk-scoring]
+      summary: >
+        Super Admin only. Publish a new question set + scoring rule set version (the same JSON
+        shape as backend/app/risk_scoring/reference_data/haulage_v1.04.json). Validated for
+        consistency before saving (422 lists every problem); becomes active immediately;
+        assessments already started keep the version they were scored against.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, description: "ReferenceDataDocument — see the seed JSON" }
+      responses:
+        "201":
+          description: The newly active question set and rule set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RiskQuestionSetResponse" }
+        "403": { description: Not a Super Admin }
+        "422": { description: Inconsistent reference data }
+
+  /api/v1/risk-scoring/rule-sets/{ruleSetId}/coverage:
+    parameters:
+      - { name: ruleSetId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [risk-scoring]
+      summary: >
+        Questions with no scoring rule, rules with no question (requirement Step 2.8), zero-point
+        questions, and the documented corrections to the source workbook.
+      responses:
+        "200":
+          description: Coverage report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  questions_without_rule: { type: array, items: { type: string } }
+                  rules_without_question: { type: array, items: { type: string } }
+                  zero_point_questions: { type: array, items: { type: string } }
+                  corrections: { type: array, items: { type: object } }
+
+  /api/v1/submissions/{submissionId}/risk-assessment/run:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    post:
+      tags: [risk-scoring]
+      summary: >
+        Start or re-run risk scoring (asynchronous — same JobQueue as AI analysis). Only document
+        versions not already read are sent to the AI; with none, nothing is enqueued and the score
+        is unchanged. Underwriter-confirmed/edited answers are never overwritten.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force_provider:
+                  type: string
+                  enum: [auto, bedrock, self_hosted]
+                  default: auto
+                  description: >
+                    As on POST .../ai-reviews/retry. `auto` routes by document sensitivity, which
+                    usually means self-hosted for broker presentations.
+      responses:
+        "202":
+          description: Assessment (status `processing`, or already `scored` when there was nothing new to read)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RiskAssessment" }
+        "400": { description: Not a haulage_fleet submission }
+        "403": { description: Broker }
+        "409": { description: "risk_scoring_in_progress — a run is already processing" }
+
+  /api/v1/submissions/{submissionId}/risk-assessment:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [risk-scoring]
+      summary: The full Risk Scoring report (`status` = `not_started` before the first run).
+      responses:
+        "200":
+          description: Assessment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RiskAssessment" }
+        "403": { description: Broker }
+
+  /api/v1/submissions/{submissionId}/risk-assessment/answers/{questionCode}:
+    parameters:
+      - { $ref: "#/components/parameters/submissionId" }
+      - { name: questionCode, in: path, required: true, schema: { type: string }, example: Q12 }
+    patch:
+      tags: [risk-scoring]
+      summary: >
+        Confirm, edit, reject or enter an answer. Returns the recalculated assessment. Editing an
+        approved score resets the approval, clears the decision and re-locks the VRI.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RiskAnswerUpdateRequest" }
+      responses:
+        "200":
+          description: Recalculated assessment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RiskAssessment" }
+        "400": { description: Missing/invalid value or unknown option key }
+        "404": { description: Unknown question code, or risk scoring not run yet }
+        "409": { description: "risk_scoring_in_progress" }
+
+  /api/v1/submissions/{submissionId}/risk-assessment/approve:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    post:
+      tags: [risk-scoring]
+      summary: Approve and lock the risk score (requires status `scored`).
+      responses:
+        "200":
+          description: Approved assessment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RiskAssessment" }
+        "409": { description: Not in `scored` status }
+
+  /api/v1/submissions/{submissionId}/risk-assessment/decision:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    post:
+      tags: [risk-scoring]
+      summary: >
+        "generate_vri" sets Submission.vri_unlocked_at (releasing retry/select); "do_not_proceed"
+        (shown as "End here"; reason optional since 2026-11-06) leaves the submission open —
+        Generate VRI can still be chosen later.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RiskDecisionRequest" }
+      responses:
+        "200":
+          description: Assessment with the decision recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RiskAssessment" }
+        "409": { description: "risk_score_not_approved, or do_not_proceed after generate_vri" }
+
+  /api/v1/submissions/{submissionId}/risk-assessment/history:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [risk-scoring]
+      summary: How the score moved, oldest first.
+      responses:
+        "200":
+          description: Score history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    version_number: { type: integer }
+                    current_score: { type: integer }
+                    band_key: { type: string, nullable: true }
+                    trigger:
+                      type: string
+                      enum: [run, document_added, answer_edit, approval, approval_reset]
+                    changed_question_code: { type: string, nullable: true }
+                    actor_id: { type: string, format: uuid, nullable: true }
+                    created_at: { type: string, format: date-time }
+
+  /api/v1/submissions/{submissionId}/risk-assessment/outstanding-questions:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [risk-scoring]
+      summary: >
+        "Ask the broker" — outstanding questions ordered by points at stake, with broker-ready
+        wording. `plain_text` (for the broker) carries the questions only, no points or notes.
+      responses:
+        "200":
+          description: Outstanding questions, points-ordered and grouped by section, plus ready-to-send text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RiskOutstandingQuestions" }
+
+  /api/v1/submissions/{submissionId}/risk-assessment/report-downloads:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    post:
+      tags: [risk-scoring]
+      summary: >
+        The single report API. Logs a "Download Risk Scoring Report" (user, time, version) and
+        returns everything the frontend needs to build the PDF — the full assessment (score
+        summary, sections, answers, flags, documents, claims) plus the "Ask the broker" list.
+        `is_draft` is true until the score is approved. 409 before the risk is scored.
+      responses:
+        "200":
+          description: Download record and report snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version_number: { type: integer }
+                  is_draft: { type: boolean }
+                  downloaded_at: { type: string, format: date-time }
+                  report: { $ref: "#/components/schemas/RiskAssessment" }
+                  ask_the_broker: { $ref: "#/components/schemas/RiskOutstandingQuestions" }
+        "409": { description: Not scored yet }
+
+  /api/v1/fact-finder-comparisons:
+    post:
+      tags: [fact-finder-comparison]
+      summary: >
+        Step 1 of a Fact Finder comparison (ADR-0010): the broker contact (a broker directory
+        record) and the insured company. Internal roles only. A Super Admin passes `company_id`.
+      parameters:
+        - { name: company_id, in: query, required: false, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FactFinderComparisonCreateRequest" }
+      responses:
+        "201":
+          description: Comparison (status `draft`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FactFinderComparison" }
+        "400": { description: Broker contact not in this company, or a Super Admin without company_id }
+        "403": { description: Broker }
+    get:
+      tags: [fact-finder-comparison]
+      summary: Comparisons, newest first (own company; every company for a Super Admin).
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+      responses:
+        "200":
+          description: Page of comparisons
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/FactFinderComparison" } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  page_size: { type: integer }
+
+  /api/v1/fact-finder-comparisons/{comparisonId}:
+    parameters: [{ $ref: "#/components/parameters/comparisonId" }]
+    get:
+      tags: [fact-finder-comparison]
+      summary: One comparison with its status — poll after `run` until `completed` or `failed`.
+      responses:
+        "200":
+          description: Comparison
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FactFinderComparison" }
+        "404": { description: Not found (including another company's) }
+    delete:
+      tags: [fact-finder-comparison]
+      summary: Soft-delete a comparison.
+      responses:
+        "204": { description: Deleted }
+        "409": { description: The comparison is running }
+
+  /api/v1/fact-finder-comparisons/{comparisonId}/documents:
+    parameters: [{ $ref: "#/components/parameters/comparisonId" }]
+    post:
+      tags: [fact-finder-comparison]
+      summary: >
+        Presigned uploads (same shape as submission documents). `role: question_list` is the other
+        company's Fact Finder to compare — one at a time, PDF / .docx / .xlsx / CSV only, and it
+        replaces any earlier one. `role: context` is Step 1's supporting documents, kept for
+        reference only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [documents]
+              properties:
+                documents:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [filename, content_type, size_bytes, role]
+                    properties:
+                      filename: { type: string }
+                      content_type: { type: string }
+                      size_bytes: { type: integer }
+                      role: { type: string, enum: [question_list, context] }
+      responses:
+        "201":
+          description: One upload target per document
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uploads:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        document: { $ref: "#/components/schemas/FactFinderComparisonDocument" }
+                        upload_url: { type: string }
+                        upload_fields: { type: object, additionalProperties: { type: string } }
+        "400": { description: "Unreadable question list format (e.g. .doc, .xls), or more than one question_list" }
+        "409": { description: The comparison is running }
+    get:
+      tags: [fact-finder-comparison]
+      summary: The comparison's current documents, each with a short-lived download URL.
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FactFinderComparisonDocument" }
+
+  /api/v1/fact-finder-comparisons/{comparisonId}/run:
+    parameters: [{ $ref: "#/components/parameters/comparisonId" }]
+    post:
+      tags: [fact-finder-comparison]
+      summary: >
+        Step 3: compare the uploaded Fact Finder with the active Relentless question set
+        (asynchronous — same JobQueue as AI analysis). A re-run replaces the report once it
+        completes; until then the previous report is still served.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force_provider: { type: string, enum: [auto, bedrock, self_hosted], default: auto }
+      responses:
+        "202":
+          description: Comparison (status `processing`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FactFinderComparison" }
+        "400": { description: No question_list document uploaded yet }
+        "409": { description: Already running }
+
+  /api/v1/fact-finder-comparisons/{comparisonId}/report:
+    parameters: [{ $ref: "#/components/parameters/comparisonId" }]
+    get:
+      tags: [fact-finder-comparison]
+      summary: >
+        Step 4: the latest run's report — side-by-side rows plus summary counts. `category` filters
+        the rows; the summary never changes with the filter. Empty `rows` before the first run
+        completes.
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string, enum: [all, matched, different, new, missing], default: all }
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FactFinderComparisonReport" }
+
+  /api/v1/submissions/{submissionId}/ai-reviews:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [ai-reviews]
+      summary: >
+        List all AI Reviews for a submission (for comparison). Role not stated — scoped
+        identically to GET /submissions/{id}'s visibility rule (Super Admin any; Company
+        Admin/Underwriter own company; Broker own).
+      responses:
+        "200":
+          description: AI Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AIReview" }
+
+  /api/v1/submissions/{submissionId}/ai-reviews/retry:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    post:
+      tags: [ai-reviews]
+      summary: Retry AI analysis, producing a new AI Review (any company user, own submission/company, or Super Admin — ADR-0004)
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AIReviewRetryRequest" }
+      responses:
+        "409":
+          description: >
+            `risk_scoring_incomplete` (added 2026-10-30, ADR-0009) — only for requests sending the
+            header `X-Risk-Scoring-Enforced: true` (the Risk Scoring portal), or for every request
+            when the backend's RISK_SCORING_ENFORCED override is on. A Haulage Fleet submission
+            with risk_scoring_required whose risk score hasn't been approved and released with
+            "Generate VRI" (vri_unlocked_at null). Also returned by PATCH /ai-reviews/{id}/prompt,
+            POST /ai-reviews/{id}/force-provider and POST /ai-reviews/{id}/select.
+        "202":
+          description: >
+            Retry accepted; processing happens asynchronously (FastAPI BackgroundTasks in Phase
+            1/2 — CLAUDE.md §12 defers a real Postgres-backed/SQS job queue to Phase 2). The
+            returned AIAnalysisResult starts `pending`; poll GET .../ai-reviews for the resulting
+            AIReview once processing completes.
+
+            IMPORTANT (added 2026-08-12, confirmed on a real incident — see PROGRESS.md "Haulage
+            Fleet — the actual root cause"/"Broker Workflow Review"): retrying on a submission
+            that already has a Report does NOT update that Report. This creates a new AIReview
+            that becomes `generated`, but the existing Report keeps pointing at whichever review
+            it was last selected from until POST /ai-reviews/{id}/select is called again on the
+            new one. Any client flow that can trigger a retry on a submission that might already
+            have a report (e.g. "resume"/"re-analyse after additional documents") MUST call select
+            again once the new review reaches `generated` — otherwise the UI keeps showing stale
+            report content indefinitely even though a newer, correct analysis already exists.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AIAnalysisResult" }
+
+  /api/v1/ai-reviews/{aiReviewId}/select:
+    parameters:
+      - name: aiReviewId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [ai-reviews]
+      summary: >
+        Select an AI Review as the source for the (new version of the) report — any company
+        user, own submission/company (ADR-0004: open workflow RBAC for the POC phase).
+        Get-or-creates the submission's one report (a submission has at most one); a second
+        select on an existing report adds a new version and resets its status to draft, forcing
+        re-approval. The target AI Review must be `generated` (400 if already
+        `superseded`/`discarded`/`selected_for_report`).
+
+        IMPORTANT: this call is NOT automatic after a retry (see POST .../ai-reviews/retry's own
+        description) — nothing else refreshes an existing Report from a newer AIReview. A client
+        flow that retries analysis on a submission with an existing report must explicitly call
+        this endpoint again on the new review once it reaches `generated`.
+      responses:
+        "200":
+          description: Report created/updated from the selected AI Review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+
+  /api/v1/ai-reviews/{aiReviewId}/prompt:
+    parameters:
+      - name: aiReviewId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [ai-reviews]
+      summary: >
+        Override the prompt for a re-run (any company user, own submission/company, or Super
+        Admin — ADR-0004) — resolves against the three-tier prompt library (§10.4). Triggers a
+        new AI Review, compared against aiReviewId; does not edit the referenced review in place.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromptOverrideRequest" }
+      responses:
+        "200":
+          description: Prompt override accepted; a new AI Review re-run has been scheduled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AIAnalysisResult" }
+        "404": { description: aiReviewId or prompt_template_id does not exist }
+
+  /api/v1/ai-reviews/{aiReviewId}/force-provider:
+    parameters:
+      - name: aiReviewId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [ai-reviews]
+      summary: >
+        Force routing to a specific provider/model (any company user, own
+        submission/company, or Super Admin — ADR-0004). v3.0: there is no
+        system-level block for sensitive documents — this is a deliberate
+        client decision (blueprint §10.3). When the resolved routing_mode is
+        manual_override, override_reason is required and a full audit entry
+        (including the sensitivity classification snapshot at this moment)
+        is written synchronously before the request proceeds.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ForceProviderRequest" }
+      responses:
+        "202":
+          description: Forced routing accepted and audited; a new AI Review re-run has been scheduled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AIAnalysisResult" }
+        "400": { description: Missing override_reason when overriding the auto-recommended provider }
+
+  /api/v1/self-hosted-inference/status:
+    get:
+      tags: [ai-reviews]
+      summary: >
+        Live status of the self-hosted GPU inference Deployment (any
+        authenticated user — read-only, no infrastructure control). Added
+        2026-08-27, not in the original v3.0 spec — closes a real gap where
+        the GPU node billed indefinitely because Cluster Autoscaler's own
+        scale-to-zero never triggers while the Deployment keeps a replica
+        running (see CLAUDE.md/PROGRESS.md's dated entries).
+      responses:
+        "200":
+          description: Current enabled/ready state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SelfHostedInferenceStatus" }
+
+  /api/v1/self-hosted-inference/enable:
+    post:
+      tags: [ai-reviews]
+      summary: >
+        Start the self-hosted GPU inference Deployment (Super Admin only).
+        Triggers a real EC2 launch + NVIDIA driver init + model download/load
+        — a few minutes' cold start before `ready` becomes true in the status
+        response. Added 2026-08-27.
+      responses:
+        "200":
+          description: Scale-up requested (not necessarily ready yet — poll status)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SelfHostedInferenceStatus" }
+        "403": { description: Caller is not a Super Admin }
+
+  /api/v1/self-hosted-inference/disable:
+    post:
+      tags: [ai-reviews]
+      summary: >
+        Stop the self-hosted GPU inference Deployment (Super Admin only) —
+        the only reliable way to actually stop the GPU node's billing, since
+        Cluster Autoscaler cannot do this on its own. Added 2026-08-27.
+      responses:
+        "200":
+          description: Scale-down requested
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SelfHostedInferenceStatus" }
+        "403": { description: Caller is not a Super Admin }
+
+  /api/v1/documents/{documentId}:
+    parameters: [{ $ref: "#/components/parameters/documentId" }]
+    get:
+      tags: [documents]
+      summary: >
+        Get document metadata (current version + ownership/approval fields).
+        Role not stated — scoped identically to GET /submissions/{id}'s
+        visibility rule (Super Admin any; Company Admin/Underwriter own
+        company; Broker own).
+      responses:
+        "200":
+          description: Document
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+    delete:
+      tags: [documents]
+      summary: >
+        Soft-delete a document (Company Admin, Underwriter, Super Admin, or the owning Broker).
+        Broker access is a deliberate product decision (confirmed 2026-07-24, see PROGRESS.md): a
+        Broker manages their own submitted documents end-to-end — upload, new versions, delete,
+        restore — only approve/reject-style review decisions are off-limits to them.
+      responses:
+        "204": { description: Soft-deleted }
+
+  /api/v1/documents/{documentId}/restore:
+    parameters: [{ $ref: "#/components/parameters/documentId" }]
+    post:
+      tags: [documents]
+      summary: >
+        Restore a soft-deleted document. Role not stated — mirrors DELETE's role set (Company
+        Admin, Underwriter, Super Admin, or the owning Broker) by symmetry: reversing a delete is
+        the same authority as making it.
+      responses:
+        "200":
+          description: Restored document
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+
+  /api/v1/documents/{documentId}/versions:
+    parameters: [{ $ref: "#/components/parameters/documentId" }]
+    get:
+      tags: [documents]
+      summary: >
+        List all versions of a document (full history, nothing ever deleted).
+        Role not stated — scoped identically to GET /documents/{id}'s
+        visibility rule.
+      responses:
+        "200":
+          description: Document versions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DocumentVersion" }
+    post:
+      tags: [documents]
+      summary: >
+        Upload a new version (never overwrites; resets approval_status to
+        pending) — same upload authority as the initial registration
+        (ADR-0004: open workflow RBAC for the POC phase).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentUploadRequest" }
+      responses:
+        "201":
+          description: New version created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentVersion" }
+
+  /api/v1/documents/{documentId}/approve:
+    parameters: [{ $ref: "#/components/parameters/documentId" }]
+    post:
+      tags: [documents]
+      summary: Approve the current version of a document (any company user, own submission/company — ADR-0004)
+      responses:
+        "200":
+          description: Approved document
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+
+  /api/v1/documents/{documentId}/reject:
+    parameters: [{ $ref: "#/components/parameters/documentId" }]
+    post:
+      tags: [documents]
+      summary: >
+        Reject the current version of a document (any company user, own
+        submission/company — ADR-0004). This is also the mechanism for
+        "request replacement": rejected_reason communicates what needs
+        fixing, and the next uploaded version resets approval_status to
+        pending.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rejected_reason]
+              properties: { rejected_reason: { type: string } }
+      responses:
+        "200":
+          description: Rejected document
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+
+  /api/v1/documents/{documentId}/download:
+    parameters: [{ $ref: "#/components/parameters/documentId" }]
+    get:
+      tags: [documents]
+      summary: >
+        Get a presigned download URL for the current (or a specified) version
+        — issuance is always audited (§16.3, deferred until the Audit module
+        exists — structured-log-only for now, same precedent as login/logout
+        events). Role not stated — scoped identically to GET
+        /documents/{id}'s visibility rule.
+      parameters:
+        - name: version
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Presigned URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url: { type: string, format: uri }
+                  expires_at: { type: string, format: date-time }
+
+  /api/v1/reports/{reportId}:
+    parameters: [{ $ref: "#/components/parameters/reportId" }]
+    get:
+      tags: [reports]
+      summary: >
+        Get a report (current version), including AI provider transparency. Scoped identically
+        to GET /submissions/{id}'s visibility rule (ADR-0004 removed the prior "Broker may only
+        view once published" restriction).
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+
+  /api/v1/submissions/{submissionId}/report:
+    parameters: [{ $ref: "#/components/parameters/submissionId" }]
+    get:
+      tags: [reports]
+      summary: >
+        Look up a submission's report (singular — at most one report per submission). Not present
+        in earlier drafts of this spec (only lookup by reportId directly was defined, and reportId
+        is only ever obtained from POST /ai-reviews/{id}/select's own response); added to fill an
+        obvious gap, same class as the missing GET /invitations fixed earlier. Same visibility
+        rule as GET /reports/{id}. 404 if no report has been created yet for this submission.
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+
+  /api/v1/reports/{reportId}/versions:
+    parameters: [{ $ref: "#/components/parameters/reportId" }]
+    get:
+      tags: [reports]
+      summary: >
+        Full append-only version history of a report. Role not stated — same visibility rule as
+        GET /reports/{id}.
+      responses:
+        "200":
+          description: Report versions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ReportVersion" }
+
+  /api/v1/reports/{reportId}/approvals:
+    parameters: [{ $ref: "#/components/parameters/reportId" }]
+    get:
+      tags: [reports]
+      summary: >
+        Full approve/reject history of a report, including each decision's comments — in
+        particular, so a rejection's reason is readable after the fact (previously reachable
+        only in reject()'s own immediate response, e.g. by the submission's own Broker checking
+        back later). Added 2026-08-12, Broker workflow review — see PROGRESS.md. Same
+        visibility rule as GET /reports/{id}.
+      responses:
+        "200":
+          description: Approval history
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Approval" }
+
+  /api/v1/reports/{reportId}/sections/{sectionId}:
+    parameters:
+      - $ref: "#/components/parameters/reportId"
+      - name: sectionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [reports]
+      summary: >
+        Edit a report section (content is Markdown, §8.1) — creates a new
+        report version (never edits in place) and resets status to draft,
+        forcing re-approval before the report can be published again;
+        rejected (409) if the report is locked. Any company user, own
+        submission/company, or Super Admin (ADR-0004) — a dedicated
+        platform_admin_audited_edit edit_source value exists for the latter.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReportSectionUpdateRequest" }
+      responses:
+        "200":
+          description: New report version created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+        "409": { description: Report is locked (already published) }
+
+  /api/v1/reports/{reportId}/approve:
+    parameters: [{ $ref: "#/components/parameters/reportId" }]
+    post:
+      tags: [approvals]
+      summary: >
+        Approve a report — any company user, own submission/company,
+        independently authoritative, no sequential sign-off required
+        (ADR-0004, §9.2). No status guard relative to a prior decision (a
+        later decision always overrides an earlier one, mirroring document
+        approve/reject's override precedent, §9.3) — except once the report
+        is locked (409).
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalDecisionRequest" }
+      responses:
+        "200":
+          description: Approval recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+        "409": { description: Report is locked (already published) }
+
+  /api/v1/reports/{reportId}/reject:
+    parameters: [{ $ref: "#/components/parameters/reportId" }]
+    post:
+      tags: [approvals]
+      summary: >
+        Reject / request changes on a report — any company user, own
+        submission/company, independently authoritative (ADR-0004, §9.2),
+        same override/lock rules as approve.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalDecisionRequest" }
+      responses:
+        "200":
+          description: Rejection / changes-requested recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+        "409": { description: Report is locked (already published) }
+
+  /api/v1/reports/{reportId}/publish:
+    parameters: [{ $ref: "#/components/parameters/reportId" }]
+    post:
+      tags: [reports]
+      summary: >
+        Publish a report — any company user, own submission/company (ADR-0004: open workflow
+        RBAC for the POC phase, superseding the prior "Underwriter or Company Admin" deviation
+        recorded in PROGRESS.md's "Reporting Module" entry). Requires status=approved first (409
+        otherwise) — an implementation inference, not stated in any source document. Sets
+        published_version_number and locks the report permanently (409 on any further mutation:
+        section edits, re-select, approve, reject).
+      responses:
+        "200":
+          description: Published, locked report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+        "409": { description: "Report is not approved yet, or is already published/locked" }
+
+  /api/v1/audit-log:
+    get:
+      tags: [audit]
+      summary: >-
+        Query the full compliance audit log (paginated, filterable) — distinct from the curated
+        timeline. Role not stated in this spec — restricted to Company Admin (own company, forced
+        — any `company_id` supplied is ignored) and Super Admin (any company, or platform-wide if
+        `company_id` is omitted); Underwriter/Broker receive 403. The action taxonomy is compiled
+        in `app.audit.infrastructure.models.AuditAction` — blueprint §16.3's canonical list does
+        not exist in full anywhere in the source documents (confirmed absent; only four deltas are
+        named there). Pagination uses this codebase's real, established flat envelope
+        ({items, total, page, page_size}, per docs/api/API_GUIDELINES.md and GET /users' actual
+        implementation) rather than the {items, page} shape shown below in earlier drafts of this
+        spec — same deviation already made for Notification.
+      parameters:
+        - name: resource_type
+          in: query
+          schema: { type: string }
+        - name: resource_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: action
+          in: query
+          schema: { type: string }
+        - name: company_id
+          in: query
+          description: Super Admin only — optional scope filter, platform-wide if omitted. Ignored for Company Admin, who is always forced to their own company.
+          schema: { type: string, format: uuid }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 50 }
+        - $ref: "#/components/parameters/dateFromFilter"
+        - $ref: "#/components/parameters/dateToFilter"
+      responses:
+        "200":
+          description: Paginated audit entries (flat envelope — see summary)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/AuditEntry" } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  page_size: { type: integer }
+        "403":
+          description: Underwriter/Broker may not query the compliance audit log.
+
+  /api/v1/notifications:
+    get:
+      tags: [notifications]
+      summary: >
+        List the caller's notifications (email + in-app log). Role not stated — self-scoped, any
+        authenticated user (it's a personal inbox, not an admin view). Pagination uses this
+        codebase's real, established flat envelope ({items, total, page, page_size}, per
+        docs/api/API_GUIDELINES.md and GET /users' actual implementation) rather than the
+        {items, page} shape shown here in earlier drafts of this spec.
+      parameters:
+        - name: read
+          in: query
+          schema: { type: boolean }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Notification" } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  page_size: { type: integer }
+
+  /api/v1/notifications/unread-count:
+    get:
+      tags: [notifications]
+      summary: >
+        Unread in-app notification count (for a bell icon) — counts channel=in_app rows only, not
+        queued/sent email rows. Role not stated — self-scoped.
+      responses:
+        "200":
+          description: Count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { count: { type: integer } }
+
+  /api/v1/notifications/{notificationId}/read:
+    parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [notifications]
+      summary: >
+        Mark a notification as read. Role not stated — self-scoped; 403 (not 404) if it belongs to
+        another user, matching this codebase's authz-failure convention.
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notification" }
+        "403": { description: Notification belongs to another user }
+        "404": { description: Notification does not exist }
+
+  /api/v1/dashboard/my-tasks:
+    get:
+      tags: [dashboard]
+      summary: Role-aware "my tasks" (Broker -> own drafts needing attention; Company Admin/Underwriter -> pending company reviews; Super Admin -> platform items)
+      responses:
+        "200":
+          description: Tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DashboardTask" }
+
+  /api/v1/dashboard/pending-reviews:
+    get:
+      tags: [dashboard]
+      summary: Submissions/reports awaiting the caller's review
+      responses:
+        "200": { description: Pending reviews }
+
+  /api/v1/dashboard/ai-queue:
+    get:
+      tags: [dashboard]
+      summary: AI processing queue status (Company Admin / Super Admin)
+      responses:
+        "200": { description: AI queue status }
+
+  /api/v1/dashboard/recent-reports:
+    get:
+      tags: [dashboard]
+      summary: Recently published reports, scoped to caller's visibility
+      responses:
+        "200": { description: Recent reports }
+
+  /api/v1/dashboard/statistics:
+    get:
+      tags: [dashboard]
+      summary: Aggregate statistics, scoped to caller's visibility
+      responses:
+        "200": { description: Statistics }
+
+  /api/v1/search:
+    get:
+      tags: [search]
+      summary: Global search across submissions, documents, reports, companies, brokers — role-scoped results
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: types
+          in: query
+          description: Comma-separated entity types to search
+          schema: { type: string, example: "submission,document,report" }
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/SearchResult" } }
+
+components:
+  securitySchemes:
+    cognitoAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito-issued JWT (id token), validated against the environment's own User Pool JWKS.
+
+  parameters:
+    comparisonId:
+      name: comparisonId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    companyId:
+      name: companyId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    userId:
+      name: userId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    submissionId:
+      name: submissionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    documentId:
+      name: documentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    reportId:
+      name: reportId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    vehicleId:
+      name: vehicleId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    qParam:
+      name: q
+      in: query
+      description: Free-text search within this list endpoint
+      schema: { type: string }
+    companyIdFilter:
+      name: company_id
+      in: query
+      description: Filter by company (Super Admin only)
+      schema: { type: string, format: uuid }
+    brokerIdFilter:
+      name: broker_id
+      in: query
+      schema: { type: string, format: uuid }
+    underwriterIdFilter:
+      name: underwriter_id
+      in: query
+      schema: { type: string, format: uuid }
+    dateFromFilter:
+      name: date_from
+      in: query
+      schema: { type: string, format: date-time }
+    dateToFilter:
+      name: date_to
+      in: query
+      schema: { type: string, format: date-time }
+
+  schemas:
+    PageInfo:
+      type: object
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        page_size: { type: integer }
+
+    SubmissionStatus:
+      type: string
+      description: 11-state enterprise submission lifecycle
+      enum:
+        - draft
+        - submitted
+        - documents_pending
+        - documents_approved
+        - ai_processing
+        - ai_completed
+        - underwriter_review
+        - changes_requested
+        - approved
+        - published
+        - archived
+
+    ApprovalStatus:
+      type: string
+      description: >
+        Shared vocabulary for document approval and report approval
+        decisions. escalated/expired are schema/API-ready only — no
+        automatic Phase 1/2 enforcement (blueprint §9.2).
+      enum:
+        - pending
+        - approved
+        - rejected
+        - needs_changes
+        - escalated
+        - cancelled
+        - expired
+
+    Role:
+      type: string
+      enum: [super_admin, company_admin, underwriter, broker]
+
+    UserProfile:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        full_name: { type: string }
+        company_id: { type: string, format: uuid, nullable: true }
+        department_id: { type: string, format: uuid, nullable: true, description: "Schema-only, no Phase 1/2 API surface" }
+        team_id: { type: string, format: uuid, nullable: true, description: "Schema-only, no Phase 1/2 API surface" }
+        roles:
+          type: array
+          items: { $ref: "#/components/schemas/Role" }
+        status: { type: string, enum: [invited, active, deactivated] }
+
+    UserUpdateRequest:
+      type: object
+      properties:
+        roles: { type: array, items: { $ref: "#/components/schemas/Role" } }
+        status: { type: string, enum: [active, deactivated] }
+
+    Company:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email:
+          type: string
+          format: email
+          description: >
+            The company's own contact address — used to auto-invite its first Company
+            Admin on creation (see `CompanyCreateResponse.admin_invitation_token`).
+        status: { type: string, enum: [active, suspended] }
+        deleted_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    CompanyCreateRequest:
+      type: object
+      required: [name, email]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+
+    CompanyCreateResponse:
+      description: >
+        `Company` plus the raw token for the auto-created Company Admin invitation, which is
+        also emailed directly to `Company.email`. The token is returned here too as a manual
+        fallback — same rationale as `Invitation.token`.
+      allOf:
+        - $ref: "#/components/schemas/Company"
+        - type: object
+          properties:
+            admin_invitation_token: { type: string }
+
+    CompanyUpdateRequest:
+      type: object
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        status: { type: string, enum: [active, suspended] }
+
+    CompanySettings:
+      type: object
+      description: Blueprint §6 — 1:1 with Company
+      properties:
+        company_id: { type: string, format: uuid }
+        logo_s3_key: { type: string, nullable: true }
+        brand_colour: { type: string, nullable: true, example: "#1A2B3C" }
+        timezone: { type: string, example: "Europe/London" }
+        default_currency: { type: string, example: "GBP" }
+        date_format: { type: string, example: "DD/MM/YYYY" }
+        default_ai_provider: { $ref: "#/components/schemas/AIProvider" }
+        default_ai_model: { type: string, nullable: true }
+        default_prompt_version: { type: string, nullable: true }
+        report_branding: { type: object, additionalProperties: true }
+        retention_settings: { type: object, additionalProperties: true }
+        feature_flags: { type: object, additionalProperties: true, example: { hierarchy_enabled: false } }
+
+    CompanySettingsUpdateRequest:
+      type: object
+      properties:
+        logo_s3_key: { type: string, nullable: true }
+        brand_colour: { type: string, nullable: true }
+        timezone: { type: string }
+        default_currency: { type: string }
+        date_format: { type: string }
+        default_ai_provider: { $ref: "#/components/schemas/AIProvider" }
+        default_ai_model: { type: string, nullable: true }
+        default_prompt_version: { type: string, nullable: true }
+        report_branding: { type: object, additionalProperties: true }
+        retention_settings: { type: object, additionalProperties: true }
+        feature_flags: { type: object, additionalProperties: true }
+
+    AIProvider:
+      type: string
+      description: Extensible — new providers added to the ProviderRegistry (blueprint §10.3) without an API shape change
+      enum: [auto, self_hosted, bedrock]
+
+    PromptTemplate:
+      type: object
+      description: Blueprint §10.4 — three-tier resolution, Global -> Company -> Submission override
+      properties:
+        id: { type: string, format: uuid }
+        scope: { type: string, enum: [global, company] }
+        company_id: { type: string, format: uuid, nullable: true }
+        document_type: { type: string, nullable: true }
+        section_type: { type: string, nullable: true }
+        version: { type: string }
+        body: { type: string, description: "Markdown-instructing prompt text" }
+        is_active: { type: boolean }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+
+    PromptTemplateCreateRequest:
+      type: object
+      required: [body]
+      properties:
+        document_type: { type: string, nullable: true }
+        section_type: { type: string, nullable: true }
+        body: { type: string }
+        is_active: { type: boolean, default: true }
+
+    InvitationStatus:
+      type: string
+      description: >
+        Computed from `accepted_at`/`expires_at`, not a persisted column — see
+        `Invitation.status` in the backend model.
+      enum: [pending, accepted, expired]
+
+    Invitation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { $ref: "#/components/schemas/Role" }
+        status: { $ref: "#/components/schemas/InvitationStatus" }
+        expires_at: { type: string, format: date-time }
+        accepted_at: { type: string, format: date-time, nullable: true }
+        token:
+          type: string
+          nullable: true
+          description: >
+            Only populated by `POST /users/invite`'s response. The invitation is also
+            emailed directly to `email`; the token is returned here too as a manual
+            fallback, since email delivery is best-effort (e.g. an SES account still in
+            sandbox mode can only deliver to verified recipients). Never returned by
+            `GET /invitations`, only the token's hash is persisted.
+
+    InvitationCreateRequest:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string, format: email }
+        role: { $ref: "#/components/schemas/Role" }
+
+    InvitationAcceptRequest:
+      type: object
+      required: [full_name, password]
+      properties:
+        full_name: { type: string }
+        password: { type: string, format: password, minLength: 8 }
+
+    Broker:
+      type: object
+      description: >
+        The single, unified broker-directory record — covers both an externally-added broker
+        company + contact (e.g. "CFC Limited" / "John Smith") and a platform Broker User backfilled
+        into this table (company_name null until a Company Admin fills it in — see that field's own
+        description). This is now the sole "list all brokers" source — GET /users is no longer a
+        second place to look for brokers; every platform Broker User is guaranteed a row here too
+        (backfilled once, 2026-09-11, and auto-created from now on when a Broker invitation is
+        accepted). Not a User itself — no role, no credentials, no Cognito account of its own;
+        company_name is the broker's own employer, entered free text — not company_id (this
+        platform's own tenant registry, which the external brokerage is not part of).
+      properties:
+        id: { type: string, format: uuid }
+        company_id:
+          type: string
+          format: uuid
+          description: The tenant whose directory this record belongs to (not the external broker's own company).
+        first_name: { type: string }
+        last_name: { type: string }
+        email: { type: string, format: email, nullable: true }
+        company_name:
+          type: string
+          nullable: true
+          description: >
+            The broker's own employer, e.g. "CFC Limited". Null for a backfilled/auto-created row
+            with no external company ever recorded (a platform Broker User invited the "old" way) —
+            shown blank in a list until edited via PATCH, not guessed or defaulted to this
+            platform's own tenant name.
+        user_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: >
+            Set once this contact has been granted login (grant_login=true at creation, or always
+            for a backfilled/auto-created row) and has accepted the resulting invitation —
+            descriptive metadata only; never used for submission ownership/visibility.
+        login_allowed:
+          type: boolean
+          description: >
+            Computed as (user_id is not null) — what the frontend should key its single unified
+            broker list's "has login / no login" display off, so both kinds of row render
+            correctly from one API call.
+        created_at: { type: string, format: date-time }
+        deleted_at: { type: string, format: date-time, nullable: true }
+        invitation_token:
+          type: string
+          nullable: true
+          description: >
+            Only populated by POST /brokers's own response, when grant_login was true — the same
+            manual-fallback token POST /users/invite/POST /companies return, since invitation email
+            delivery is best-effort (e.g. an SES account still in sandbox mode can only deliver to
+            verified recipients). Never populated by GET /brokers or GET /brokers/{brokerId} — same
+            "only the creating call returns it, only once" rule as Invitation.token.
+
+    BrokerCreateRequest:
+      type: object
+      required: [first_name, last_name, company_name]
+      properties:
+        first_name: { type: string, maxLength: 255 }
+        last_name: { type: string, maxLength: 255 }
+        company_name: { type: string, maxLength: 255 }
+        email:
+          type: string
+          format: email
+          nullable: true
+          description: Required if grant_login is true.
+        grant_login:
+          type: boolean
+          default: false
+          description: >
+            If true, sends the existing invitation flow to email with role=broker, so this
+            contact can later log in as a platform Broker user.
+
+    BrokerUpdateRequest:
+      type: object
+      properties:
+        first_name: { type: string, maxLength: 255, nullable: true }
+        last_name: { type: string, maxLength: 255, nullable: true }
+        company_name: { type: string, maxLength: 255, nullable: true }
+        email: { type: string, format: email, nullable: true }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password: { type: string, format: password }
+        new_password: { type: string, format: password, minLength: 8 }
+
+    LoginResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+          description: >
+            Use as `Authorization: Bearer <access_token>` on every subsequent
+            request. Same shape regardless of local/Cognito mode.
+        token_type: { type: string, default: bearer }
+        expires_in:
+          type: integer
+          description: Seconds until `access_token` expires (3600 today).
+        refresh_token:
+          type: string
+          nullable: true
+          description: >
+            Send to `POST /api/v1/auth/refresh` to get a new `access_token`.
+            Valid for 30 days from login. Store whatever the latest
+            login/refresh response returns.
+
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token: { type: string }
+
+    LogoutEventRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          nullable: true
+          description: If sent, the refresh token is revoked.
+
+    NotificationPreferences:
+      type: object
+      properties:
+        submission_received: { type: boolean }
+        report_ready: { type: boolean }
+        report_published: { type: boolean }
+
+    ApprovalRules:
+      type: object
+      x-phase: 2
+      properties:
+        risk_threshold: { type: number }
+        requires_second_approval: { type: boolean }
+        sla_hours: { type: integer }
+
+    Submission:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        broker_id: { type: string, format: uuid }
+        underwriter_id: { type: string, format: uuid, nullable: true }
+        status: { $ref: "#/components/schemas/SubmissionStatus" }
+        product_line:
+          $ref: "#/components/schemas/ProductLine"
+        notes:
+          type: string
+          nullable: true
+          description: >
+            Not present in v3.0/v4.0's wording despite being accepted by both
+            SubmissionCreateRequest and SubmissionUpdateRequest — a write-only
+            field is not useful, so it's exposed here too (same class of fix
+            as Company.email).
+        insured_company_name:
+          type: string
+          nullable: true
+          description: >
+            The prospective insured's own company name, captured upfront on
+            the Broker's "Get New Quote" flow before any document upload —
+            distinct from company_id (the tenant brokerage/MGA using this
+            platform) and from the later AI-extracted
+            structured_summary.company_details (added 2026-08-12, Broker
+            workflow review — see PROGRESS.md).
+        insured_company_number:
+          type: string
+          nullable: true
+          description: >
+            The prospective insured's own company registration/reference
+            number, captured alongside insured_company_name.
+        broker_contact_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: >
+            Attributes this submission to an external Broker directory record (see
+            GET/POST /brokers) — an external broker company/contact who requested this quote
+            but may not hold platform login. Purely descriptive metadata, never used for
+            ownership/visibility checks — distinct from broker_id above, which is unaffected and
+            remains the sole authority for a logged-in broker's own visibility.
+        risk_scoring_required:
+          type: boolean
+          description: >
+            Added 2026-10-30 (ADR-0009). True for every Haulage Fleet submission created since Risk
+            Scoring shipped; false for personal lines and earlier fleet submissions.
+        vri_unlocked_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            Set when the approved risk score is released with "Generate VRI"; cleared if the
+            approved score is later edited. While risk_scoring_required is true and this is null,
+            analysis and report creation return 409 risk_scoring_incomplete — only for requests
+            sending `X-Risk-Scoring-Enforced: true` (the Risk Scoring portal), or for every
+            request when the backend's RISK_SCORING_ENFORCED override is on.
+        created_at: { type: string, format: date-time }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        document_count: { type: integer }
+        deleted_at: { type: string, format: date-time, nullable: true }
+
+    SubmissionCommentType:
+      type: string
+      enum: [general, additional_documents_request, additional_documents_response]
+      description: >
+        Lets the communication-thread UI render a "request" bubble differently from a "reply"
+        bubble. `additional_documents_request` is set automatically by POST
+        .../request-additional-documents; `additional_documents_response` is set automatically
+        when a document batch upload includes a `comment` (see DocumentBatchUploadRequest). Most
+        direct callers of POST .../comments should leave this as `general`.
+
+    SubmissionComment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        author_id: { type: string, format: uuid }
+        comment: { type: string }
+        comment_type: { $ref: "#/components/schemas/SubmissionCommentType" }
+        responds_to_comment_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: The id of an earlier comment on this submission this one replies to.
+        created_at: { type: string, format: date-time }
+
+    CommentCreateRequest:
+      type: object
+      required: [comment]
+      properties:
+        comment: { type: string }
+        comment_type:
+          allOf: [{ $ref: "#/components/schemas/SubmissionCommentType" }]
+          default: general
+        responds_to_comment_id:
+          type: string
+          format: uuid
+          nullable: true
+
+    ActorSummary:
+      type: object
+      description: >
+        Minimal display identity for a submission-list row — id/name/role, resolved via a batch
+        User lookup so GET /submissions doesn't force the frontend to resolve each actor
+        separately.
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+
+    DocumentUploadSummary:
+      type: object
+      properties:
+        uploaded_by: { type: string, format: uuid }
+        uploaded_by_name: { type: string, nullable: true }
+        uploaded_at: { type: string, format: date-time }
+
+    ActivitySummary:
+      type: object
+      properties:
+        occurred_at: { type: string, format: date-time }
+        label: { type: string, example: "Document uploaded" }
+        actor_name: { type: string, nullable: true }
+
+    SubmissionListItem:
+      type: object
+      description: >
+        The GET /submissions row shape — distinct from Submission (the single-resource GET
+        /submissions/{id} detail view): every field here is derived/enriched specifically to let
+        a list of many submissions be scanned at a glance, without opening each one. All
+        enrichment is read-only and additive over the plain Submission row.
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/SubmissionStatus" }
+        display_status:
+          type: string
+          example: "Additional Documents Required"
+          description: >
+            Human-readable headline status combining Submission.status with the linked Report's/
+            AI analysis's outcome (e.g. "Additional Documents Required", "Under Analysis",
+            "Approved", "Rejected", "Published") — Submission.status alone is not kept in sync
+            with report/AI outcomes (nothing in reporting/ai_orchestration calls back into
+            SubmissionService.update_status).
+        product_line: { $ref: "#/components/schemas/ProductLine" }
+        insured_company_name: { type: string, nullable: true }
+        insured_company_number: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time }
+        created_by:
+          allOf: [{ $ref: "#/components/schemas/ActorSummary" }]
+          nullable: true
+          description: >
+            Who actually initiated the workflow, resolved from the audit log's submission_created
+            entry — may differ from broker when a Company Admin or Underwriter created the
+            submission on behalf of a broker.
+        broker: { $ref: "#/components/schemas/ActorSummary" }
+        underwriter:
+          allOf: [{ $ref: "#/components/schemas/ActorSummary" }]
+          nullable: true
+        document_count:
+          type: integer
+          description: Computed live from current document versions — not the always-0 legacy Submission.document_count column.
+        last_document_upload:
+          allOf: [{ $ref: "#/components/schemas/DocumentUploadSummary" }]
+          nullable: true
+        report_status:
+          type: string
+          nullable: true
+          description: The linked Report's status, if a report exists yet.
+        report_published: { type: boolean }
+        pending_documents_reason:
+          type: string
+          nullable: true
+          description: The most recent additional-documents request's message, only populated while status is documents_pending.
+        last_activity:
+          allOf: [{ $ref: "#/components/schemas/ActivitySummary" }]
+          nullable: true
+        risk_scoring:
+          nullable: true
+          description: >
+            Added 2026-10-30 (ADR-0009). Haulage Fleet Risk Scoring at a glance — always null for
+            a Broker. display_status gains "Risk Scoring", "Risk Score Approved", "Not Proceeding"
+            (internal) and "With Underwriting" (Broker) while the VRI is still locked — for
+            requests sending `X-Risk-Scoring-Enforced: true`; otherwise only once Risk Scoring
+            has been started on that submission.
+          type: object
+          properties:
+            status: { type: string }
+            current_score: { type: integer, nullable: true }
+            band_key: { type: string, nullable: true }
+            band_label: { type: string, nullable: true }
+            decision: { type: string, nullable: true }
+
+    SubmissionCreateRequest:
+      type: object
+      properties:
+        broker_id: { type: string, format: uuid, description: "Company Admin creating on behalf of a broker" }
+        notes: { type: string, nullable: true }
+        product_line:
+          allOf: [{ $ref: "#/components/schemas/ProductLine" }]
+          default: personal_motor
+          description: >
+            Which product/analysis pipeline this submission belongs to — determines whether AI
+            Orchestration runs the existing personal-lines analysis (structured-summary
+            extraction + LLM-estimated pricing) or the Fleet module's document extraction +
+            deterministic rating engine (see ADR-0005). Defaults to personal_motor.
+        insured_company_name:
+          type: string
+          nullable: true
+          maxLength: 255
+          description: See Submission.insured_company_name.
+        insured_company_number:
+          type: string
+          nullable: true
+          maxLength: 100
+          description: See Submission.insured_company_number.
+        broker_contact_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: See Submission.broker_contact_id.
+
+    ProductLine:
+      type: string
+      description: >
+        Added alongside the Fleet module (ADR-0005). Every submission created before this field
+        existed is treated as personal_motor.
+      enum:
+        - personal_motor
+        - haulage_fleet
+
+    SubmissionUpdateRequest:
+      type: object
+      properties:
+        notes: { type: string, nullable: true }
+        insured_company_name: { type: string, nullable: true, maxLength: 255 }
+        insured_company_number: { type: string, nullable: true, maxLength: 100 }
+        broker_contact_id: { type: string, format: uuid, nullable: true }
+
+    SubmissionStatusUpdateRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/SubmissionStatus" }
+        reason: { type: string, nullable: true }
+
+    SubmissionAssignRequest:
+      type: object
+      properties:
+        underwriter_id: { type: string, format: uuid, nullable: true }
+        broker_id: { type: string, format: uuid, nullable: true }
+
+    Vehicle:
+      type: object
+      description: One Vehicle Schedule row (docs/ai-analysis/HAULAGE_FLEET_KNOWLEDGE_BASE.md §2.2).
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        vehicle_make: { type: string, nullable: true }
+        vehicle_model: { type: string, nullable: true }
+        vehicle_type:
+          type: string
+          description: >
+            GVW/type band, e.g. "Car", "7.5T", "44T", "Special Type" — see the knowledge base §1.2
+            for the current (client-unconfirmed placeholder) list.
+        cover:
+          type: string
+          description: One of COMP / LUFT / TPO / TPFT (knowledge base §1.1).
+        registration_number: { type: string, nullable: true }
+        vin: { type: string, nullable: true }
+        first_date_on_cover: { type: string, format: date, nullable: true }
+        last_date_on_cover: { type: string, format: date, nullable: true }
+
+    VehicleCreateRequest:
+      type: object
+      required: [vehicle_type, cover]
+      properties:
+        vehicle_type: { type: string }
+        cover: { type: string }
+        vehicle_make: { type: string, nullable: true }
+        vehicle_model: { type: string, nullable: true }
+        registration_number: { type: string, nullable: true }
+        vin: { type: string, nullable: true }
+        first_date_on_cover: { type: string, format: date, nullable: true }
+        last_date_on_cover: { type: string, format: date, nullable: true }
+
+    ClaimsExperiencePeriod:
+      type: object
+      description: >
+        One 12-month Confirmed Claims Experience period (docs/ai-analysis/
+        HAULAGE_FLEET_KNOWLEDGE_BASE.md §2.3).
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        policy_period_start: { type: string, format: date }
+        policy_period_end: { type: string, format: date }
+        accounting_year: { type: integer }
+        vehicle_years: { type: number, description: "Cumulative vehicle-years exposure for the period." }
+        total_number_of_claims: { type: integer }
+        number_of_ws_and_nil_claims:
+          type: integer
+          description: Underwriter-assessed windscreen + nil claims to exclude (an input, not derived).
+        amount_claims_paid_ad: { type: number }
+        amount_claims_paid_ft: { type: number }
+        amount_claims_paid_tp: { type: number }
+        count_claims_outstanding: { type: integer }
+        amount_claims_outstanding_ad: { type: number }
+        amount_claims_outstanding_ft: { type: number }
+        amount_claims_outstanding_tp: { type: number }
+        claims_smoother:
+          type: number
+          description: Underwriter-assessed outlier-claim reduction for the period (an input, not derived).
+        excess_ad: { type: number, nullable: true }
+        excess_ft: { type: number, nullable: true }
+        excess_ws: { type: number, nullable: true }
+        inflation_percentage: { type: number, description: "e.g. 7.5 for +7.5%." }
+        include:
+          type: boolean
+          description: >
+            False excludes this period from every fleet-rating subtotal (the "excluding policy
+            periods" subjectivity, knowledge base §3.5).
+        total_claims_cost:
+          type: number
+          readOnly: true
+          description: Computed (paid + outstanding across AD/FT/TP) — never sent in a request.
+
+    ClaimsExperiencePeriodCreateRequest:
+      type: object
+      required: [policy_period_start, policy_period_end, accounting_year, vehicle_years]
+      properties:
+        policy_period_start: { type: string, format: date }
+        policy_period_end: { type: string, format: date }
+        accounting_year: { type: integer }
+        vehicle_years: { type: number }
+        total_number_of_claims: { type: integer, default: 0 }
+        number_of_ws_and_nil_claims: { type: integer, default: 0 }
+        amount_claims_paid_ad: { type: number, default: 0 }
+        amount_claims_paid_ft: { type: number, default: 0 }
+        amount_claims_paid_tp: { type: number, default: 0 }
+        count_claims_outstanding: { type: integer, default: 0 }
+        amount_claims_outstanding_ad: { type: number, default: 0 }
+        amount_claims_outstanding_ft: { type: number, default: 0 }
+        amount_claims_outstanding_tp: { type: number, default: 0 }
+        claims_smoother: { type: number, default: 0 }
+        excess_ad: { type: number, nullable: true }
+        excess_ft: { type: number, nullable: true }
+        excess_ws: { type: number, nullable: true }
+        inflation_percentage: { type: number, default: 0 }
+        include: { type: boolean, default: true }
+
+    ClaimsListingEntry:
+      type: object
+      description: >
+        One individual claim from the detailed Claims Listing (docs/ai-analysis/
+        HAULAGE_FLEET_KNOWLEDGE_BASE.md §2.4).
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        policy_year: { type: integer, nullable: true }
+        incident_description: { type: string, nullable: true }
+        loss_type: { type: string, nullable: true }
+        registration_number: { type: string, nullable: true }
+        driver: { type: string, nullable: true }
+        date_of_loss: { type: string, format: date, nullable: true }
+        date_received: { type: string, format: date, nullable: true }
+        liability: { type: string, nullable: true }
+        status: { type: string, nullable: true, description: "open or closed" }
+        cover_component: { type: string, nullable: true, description: "Which of AD/F&T/TP this claim's amounts fall under." }
+        amount_paid: { type: number, nullable: true }
+        amount_reserved: { type: number, nullable: true }
+
+    ClaimsListingEntryCreateRequest:
+      type: object
+      properties:
+        policy_year: { type: integer, nullable: true }
+        incident_description: { type: string, nullable: true }
+        loss_type: { type: string, nullable: true }
+        registration_number: { type: string, nullable: true }
+        driver: { type: string, nullable: true }
+        date_of_loss: { type: string, format: date, nullable: true }
+        date_received: { type: string, format: date, nullable: true }
+        liability: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        cover_component: { type: string, nullable: true }
+        amount_paid: { type: number, nullable: true }
+        amount_reserved: { type: number, nullable: true }
+
+    FleetRatingCalculationRequest:
+      type: object
+      properties:
+        override_ccpv_input:
+          type: number
+          default: 0
+          description: >
+            Underwriter-selected CCPV override (knowledge base §3.3 step 15). 0 defers to the
+            calculated overall inflated CCPV.
+        number_of_vehicles_on_cce:
+          type: integer
+          nullable: true
+          description: >
+            The CCE document's own recorded vehicle count (a distinct figure from the current
+            Vehicle Schedule's row count — knowledge base §3.3 step 16). Defaults to the
+            persisted Vehicle Schedule's row count when omitted.
+        commercial_discount_percentage:
+          type: number
+          default: 0
+          description: >
+            Commercial discount applied to the Calculated GWP before IPT (knowledge base
+            §5.4/§6.8's RPV_Matrix invoice block), as a fraction — e.g. 0.1 for 10%, not 10.
+            Defaults to 0 (no discount): the client hasn't confirmed a real per-deal figure yet
+            (knowledge base §8 item 8), and a 0 default still yields a valid Total Payable
+            (== Calculated GWP) rather than blocking the caller.
+        ipt_percentage:
+          type: number
+          default: 0
+          description: >
+            Insurance Premium Tax rate applied to the Discounted GWP (knowledge base §6.8), as a
+            fraction — e.g. 0.12 for 12%, not 12. Defaults to 0 for the same reason as
+            commercial_discount_percentage.
+
+    FleetRatingCalculation:
+      type: object
+      description: >
+        An immutable snapshot of one deterministic fleet-rating + RPV-apportionment run
+        (ADR-0005) — every intermediate value the engine used, not just the final premium.
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        calculated_at: { type: string, format: date-time }
+        calculated_by:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null when triggered by the AI Orchestration extraction worker rather than a human request.
+        inputs_snapshot:
+          type: object
+          additionalProperties: true
+          description: Every input the engine was run with (periods, vehicle counts, configuration values).
+        result_snapshot:
+          type: object
+          additionalProperties: true
+          description: >
+            The full fleet-rating + RPV-apportionment + invoice result, as three top-level keys:
+            fleet_rating (periods, subtotals, the three premium variants — uninflated/inflated/
+            override), rpv_apportionment (the RPV category matrix with per-category rates and
+            premiums, plus base_rpv per cover), and invoice (added 2026-08-04 — Calculated GWP,
+            commercial discount, Discounted GWP, IPT, Total Payable, and the final rate-adequacy
+            check; knowledge base §5.4/§6.8). All three are also rendered into the Report's
+            "summary" section as Markdown once selected.
+        ai_review_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: >
+            Set on the POST response (every calculation run via the API is wrapped into an
+            AIReview as of 2026-08-03) — pass this to POST /ai-reviews/{id}/select to create/
+            update the submission's Report from it. Always null on the GET (list/latest)
+            responses, which return the calculation alone.
+
+    TimelineEvent:
+      type: object
+      description: >
+        Extends the originally-published shape (occurred_at/label/actor_type only) with additive
+        fields needed to render a real communication thread rather than just a label string. All
+        new fields are nullable — a consumer relying only on the original 3 fields is unaffected.
+      properties:
+        occurred_at: { type: string, format: date-time }
+        label: { type: string, example: "Document uploaded" }
+        actor_type: { type: string, enum: [user, system, ai] }
+        actor_user_id: { type: string, format: uuid, nullable: true }
+        actor_name: { type: string, nullable: true }
+        actor_role:
+          allOf: [{ $ref: "#/components/schemas/Role" }]
+          nullable: true
+        action:
+          type: string
+          description: The raw AuditAction string (e.g. "comment_added", "document_uploaded").
+        resource_type: { type: string, example: "submission_comment" }
+        resource_id: { type: string, format: uuid }
+        message:
+          type: string
+          nullable: true
+          description: Resolved comment text (for comment/additional-documents-request events) or filename (for document events).
+        comment_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: The comment associated with this event, if any — for a document event, the comment that accompanied the upload.
+        comment_type:
+          allOf: [{ $ref: "#/components/schemas/SubmissionCommentType" }]
+          nullable: true
+        responds_to_comment_id:
+          type: string
+          format: uuid
+          nullable: true
+
+    Document:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        owner_company_id: { type: string, format: uuid }
+        owner_user_id: { type: string, format: uuid }
+        created_by: { type: string, format: uuid }
+        document_type: { type: string }
+        current_version: { $ref: "#/components/schemas/DocumentVersion" }
+        approval_status: { $ref: "#/components/schemas/ApprovalStatus" }
+        approved_by: { type: string, format: uuid, nullable: true }
+        approved_at: { type: string, format: date-time, nullable: true }
+        approved_version: { type: integer, nullable: true }
+        rejected_reason: { type: string, nullable: true }
+        deleted_at: { type: string, format: date-time, nullable: true }
+        sensitivity:
+          type: object
+          nullable: true
+          properties:
+            is_sensitive: { type: boolean }
+            categories: { type: array, items: { type: string } }
+            confidence: { type: number }
+        submission_comment_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set when this document was uploaded alongside a comment (e.g. in response to an additional-documents request) — see GET .../comments for the comment text.
+
+    DocumentVersion:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        document_id: { type: string, format: uuid }
+        version_number: { type: integer }
+        original_filename: { type: string }
+        content_type: { $ref: "#/components/schemas/SupportedContentType" }
+        size_bytes: { type: integer }
+        virus_scan_status: { type: string, enum: [pending, clean, infected] }
+        uploaded_by: { type: string, format: uuid }
+        uploaded_at: { type: string, format: date-time }
+        is_current: { type: boolean }
+
+    SupportedContentType:
+      type: string
+      description: Blueprint §7 — supported document formats
+      enum:
+        - application/pdf
+        - application/msword
+        - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+        - application/vnd.ms-excel
+        - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+        - application/vnd.ms-powerpoint
+        - application/vnd.openxmlformats-officedocument.presentationml.presentation
+        - text/csv
+        - text/plain
+        - application/rtf
+        - text/rtf
+        - application/xml
+        - text/xml
+        - application/json
+        - text/html
+
+    DocumentUploadRequest:
+      type: object
+      required: [filename, content_type, size_bytes]
+      properties:
+        filename: { type: string }
+        content_type: { $ref: "#/components/schemas/SupportedContentType" }
+        size_bytes: { type: integer }
+        document_type: { type: string, nullable: true }
+        on_behalf_of_user_id: { type: string, format: uuid, nullable: true, description: "Company Admin uploading on behalf of a broker" }
+
+    DocumentUploadResponse:
+      type: object
+      properties:
+        document: { $ref: "#/components/schemas/Document" }
+        upload_url: { type: string, format: uri }
+        upload_fields: { type: object, additionalProperties: { type: string } }
+
+    DocumentBatchUploadRequest:
+      type: object
+      required: [documents]
+      properties:
+        documents:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/DocumentUploadRequest" }
+        comment:
+          type: string
+          nullable: true
+          description: >
+            Applies to the whole batch, not per document — e.g. explaining what's attached in
+            response to an underwriter's additional-documents request. Creates one
+            SubmissionComment (comment_type=additional_documents_response) linked to every
+            document in this batch.
+        responds_to_comment_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: The id of the request comment (from GET .../comments or .../timeline) this upload answers, if any.
+
+    DocumentBatchUploadResponse:
+      type: object
+      required: [documents]
+      properties:
+        documents:
+          type: array
+          items: { $ref: "#/components/schemas/DocumentUploadResponse" }
+
+    AIAnalysisResult:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, processing, completed, failed] }
+        provider: { $ref: "#/components/schemas/AIProvider" }
+        routing_reason: { type: string, nullable: true }
+        confidence_score: { type: number, nullable: true }
+        result:
+          type: object
+          additionalProperties: true
+          nullable: true
+          description: >
+            `{summary, key_points, model_identifier, raw_response, structured_summary}` — this is
+            the object as **stored** (`app.ai_orchestration.services.run_ai_analysis`/
+            `run_fleet_analysis` write it verbatim); see `Report.structured_summary` below for two
+            fields added only when this is read back through a `Report`, not present here.
+            `structured_summary` (added for real, content-based document analysis — see
+            `app.ai_orchestration.domain.provider_registry.AIAnalysisPayload`) is, for a
+            personal-lines submission,
+            `{policy_number, premium, vehicles, drivers, claims_5yr, risk_score, coverage_issues,
+            recommendation, applicant, additional_drivers, vehicle, driving_history, claims,
+            risk_findings, next_steps, decision, fact_finder_checklist, pricing}` when the
+            provider returned one (the 7 fields from `applicant` through `next_steps` added in the
+            "VRI report format Phase A" pass, the last 3 — `decision`/`fact_finder_checklist`/
+            `pricing` — added in its immediate follow-up closing the remaining gap against the
+            client's full reference report; each is `null`/empty when the documents didn't contain
+            enough information to populate it — see `PROGRESS.md`), or `null` for anything analysed
+            before this field existed, or when the provider only had document metadata (no
+            extracted text) to work from. `fact_finder_checklist`/`pricing` are LLM-estimated per a
+            fixed rule set matching the client's own reference sample
+            (`app.ai_orchestration.infrastructure.provider_registry.FACT_FINDER_CHECKLIST_ITEMS`/
+            `PRICING_RULES_TEXT`), not a validated deterministic rating/rules engine.
+
+            A **Haulage Fleet** submission's `structured_summary` looks completely different:
+            `{company_details, vehicles_extracted, claims_experience_periods_extracted,
+            claims_listing_entries_extracted, extraction_notes, fleet_rating_calculation_id,
+            coverage_issues, risk_findings, next_steps, fact_finder_checklist}` — never
+            `applicant`/`vehicle`/`driving_history`/`claims`/`decision`/`pricing`, since pricing is
+            a deterministic engine for this product, not an LLM estimate (see
+            `docs/architecture/adr/0005-deterministic-fleet-rating-engine.md`). `company_details`
+            (replaced the earlier flat `client_name` string, 2026-08-11) is the prospective
+            insured's own company information extracted from the submission's documents —
+            `{company_name, trading_address, business_entity_type, business_trade, business_type,
+            company_registration_number, business_established_date, director_bankruptcy_history,
+            company_website, contact_name, contact_email, vat_registered}`, matching the client's
+            own factfinder "Company information" section (`docs/ai-analysis/
+            Factfinder_rrelentless.pdf`) field for field — `null`/empty for any field the documents
+            don't state, but the key itself always present. The calculation's own figures
+            (`fleet_rating`/`rpv_apportionment`/`invoice`) live on `FleetRatingCalculation.
+            result_snapshot`, not here — they only reach a `structured_summary` object once merged
+            in at the `Report` layer, below. Full example payloads for both shapes:
+            `FRONTEND_CLIENT_DEMO_GUIDE.md` §7.
+        created_at: { type: string, format: date-time }
+
+    AIReview:
+      type: object
+      description: A single AI-generated candidate analysis, decoupled from Report so it can be retried/compared without affecting a published report.
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        ai_analysis_result_id: { type: string, format: uuid }
+        prompt_template_id: { type: string, format: uuid, nullable: true }
+        model_identifier: { type: string }
+        provider: { $ref: "#/components/schemas/AIProvider" }
+        status: { type: string, enum: [generated, superseded, selected_for_report, discarded] }
+        routing_mode: { type: string, enum: [auto, manual_override] }
+        override_reason: { type: string, nullable: true }
+        classification_snapshot:
+          type: object
+          nullable: true
+          properties:
+            is_sensitive: { type: boolean }
+            confidence: { type: number }
+            categories:
+              type: array
+              items: { type: string }
+              description: >
+                Sensitivity categories matched (e.g. `medical`, `financial`, `identity`) — from
+                both the `document_type` label and, where available, real extracted document text.
+        compared_to_ai_review_id: { type: string, format: uuid, nullable: true }
+        reviewed_by: { type: string, format: uuid, nullable: true }
+        review_notes: { type: string, nullable: true }
+        selected_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    AIReviewRetryRequest:
+      type: object
+      description: Company Admin / Super Admin only
+      properties:
+        prompt_override: { type: string, nullable: true }
+        model_override: { type: string, nullable: true }
+        force_provider: { $ref: "#/components/schemas/AIProvider" }
+
+    PromptOverrideRequest:
+      type: object
+      description: >
+        No request schema was defined for PATCH .../prompt in earlier drafts of this spec — this
+        is the implemented shape. The caller already knows which template it wants, having listed
+        available ones via the prompt-library endpoints (§10.4); this triggers a new AI Review
+        re-run using it, compared against the given aiReviewId, rather than an in-place edit.
+      required: [prompt_template_id]
+      properties:
+        prompt_template_id: { type: string, format: uuid }
+
+    ForceProviderRequest:
+      type: object
+      required: [provider]
+      properties:
+        provider: { $ref: "#/components/schemas/AIProvider" }
+        model: { type: string, nullable: true }
+        override_reason:
+          type: string
+          nullable: true
+          description: Required by the service layer whenever this overrides the auto-recommended provider (blueprint §10.3) — enforced at 400 if missing in that case, not enforced as a hard block on the routing itself.
+
+    SelfHostedInferenceStatus:
+      type: object
+      description: Added 2026-08-27 — not in the original v3.0 spec.
+      required: [enabled, ready, replicas, ready_replicas]
+      properties:
+        enabled:
+          type: boolean
+          description: Desired state — true iff the Deployment's configured replica count is > 0.
+        ready:
+          type: boolean
+          description: True iff at least one replica is passing its readiness probe and can actually serve a request.
+        replicas: { type: integer }
+        ready_replicas: { type: integer }
+
+    Report:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        created_from_ai_review_id: { type: string, format: uuid }
+        status: { type: string, enum: [draft, in_review, approved, rejected, published, locked] }
+        current_version_number: { type: integer }
+        published_version_number: { type: integer, nullable: true }
+        ai_provider_used: { $ref: "#/components/schemas/AIProvider" }
+        sections:
+          type: array
+          items: { $ref: "#/components/schemas/ReportSection" }
+        structured_summary:
+          type: object
+          additionalProperties: true
+          nullable: true
+          description: >
+            `AIAnalysisResult.result.structured_summary` behind `created_from_ai_review_id`,
+            **enriched** at this layer (`ReportingService._enrich_with_fleet_rating`) with things
+            never stored on `AIAnalysisResult` itself: `key_rating_factors` (deterministically
+            consolidated from the other fields already present, for both product lines), and —
+            Haulage Fleet only — `fleet_rating`/`rpv_apportionment`/`invoice` (copied in from the
+            submission's latest `FleetRatingCalculation.result_snapshot`). A sibling of
+            `sections[].content`'s rendered Markdown, for a frontend that wants to build bespoke UI
+            (applicant/vehicle/driving-history/claims/risk-findings/next-steps cards, etc. — see
+            `AIAnalysisResult.result` above for the base shape before this layer's enrichment)
+            instead of rendering the Markdown as-is. Added to close the gap where this data had no
+            reachable raw-JSON path at all (VRI report format Phase A follow-up — see
+            `PROGRESS.md`). `null` whenever nothing was extracted, exactly like the underlying
+            `structured_summary` itself. Previously also carried `assumptions_and_exclusions` —
+            removed 2026-09-09, a provable 1:1 restatement of `fact_finder_checklist`'s own
+            "missing" rows (see `PROGRESS.md`'s same-titled entry).
+
+    ReportVersion:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        report_id: { type: string, format: uuid }
+        version_number: { type: integer }
+        edit_source: { type: string, enum: [ai_generated, underwriter_edit, company_admin_edit, platform_admin_audited_edit] }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+
+    ReportSection:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        section_type: { type: string, enum: [summary, policy_comparison, compliance_assessment, recommendations] }
+        content: { type: string, description: "Markdown (blueprint §8.1) — never HTML" }
+        display_order: { type: integer }
+        is_ai_generated: { type: boolean }
+
+    ReportSectionUpdateRequest:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string, description: "Markdown" }
+
+    ApprovalDecisionRequest:
+      type: object
+      properties:
+        comments: { type: string, nullable: true }
+
+    Approval:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        report_id: { type: string, format: uuid }
+        reviewer_id: { type: string, format: uuid }
+        decision: { $ref: "#/components/schemas/ApprovalStatus" }
+        comments: { type: string, nullable: true }
+        decided_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time, nullable: true, description: "Phase 2 escalation support — no Phase 1/2 automatic enforcement" }
+
+    AuditEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        occurred_at: { type: string, format: date-time }
+        actor_user_id: { type: string, format: uuid, nullable: true }
+        actor_type: { type: string, enum: [user, system, ai, platform_admin_bypass] }
+        action:
+          type: string
+          description: See blueprint §16.3 for the canonical list of audited actions
+        resource_type: { type: string }
+        resource_id: { type: string, format: uuid }
+        is_timeline_event: { type: boolean }
+
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        channel: { type: string, enum: [email, in_app, push] }
+        template_code: { type: string }
+        payload: { type: object, additionalProperties: true }
+        status: { type: string, enum: [queued, sent, failed] }
+        read_at: { type: string, format: date-time, nullable: true }
+        sent_at: { type: string, format: date-time, nullable: true }
+
+    DashboardTask:
+      type: object
+      properties:
+        type: { type: string, example: "pending_document_approval" }
+        resource_type: { type: string }
+        resource_id: { type: string, format: uuid }
+        label: { type: string }
+        due_at: { type: string, format: date-time, nullable: true }
+
+    SearchResult:
+      type: object
+      properties:
+        type: { type: string, enum: [submission, document, report, company, broker] }
+        id: { type: string, format: uuid }
+        label: { type: string }
+        highlight: { type: string, nullable: true }
+
+    # --- Haulage Fleet Risk Scoring (added 2026-10-30, ADR-0009) ------------------------------
+    RiskBand:
+      type: object
+      properties:
+        key: { type: string, example: refer_bhj }
+        min: { type: integer }
+        max: { type: integer, nullable: true }
+        label: { type: string }
+        action: { type: string, nullable: true }
+
+    RiskQuestionSetResponse:
+      type: object
+      properties:
+        question_set:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            version: { type: string, example: "V1.0 09/26" }
+            source_document: { type: string, nullable: true }
+        rule_set:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            version: { type: string, example: "1.04" }
+            source_document: { type: string, nullable: true }
+            unanswered_policy: { type: string, enum: [worst_case, exclude] }
+            partial_policy: { type: string, enum: [unclear] }
+            max_score: { type: integer, example: 414 }
+        bands: { type: array, items: { $ref: "#/components/schemas/RiskBand" } }
+        sections:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label: { type: string }
+              display_order: { type: integer }
+              max_points: { type: integer }
+              questions:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    code: { type: string, example: Q23 }
+                    wording: { type: string }
+                    answer_type: { type: string, enum: [yes_no, choice, number, text, date, group] }
+                    max_points: { type: integer, nullable: true }
+                    parent_code: { type: string, nullable: true }
+                    subsection: { type: string, nullable: true }
+                    options:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          key: { type: string }
+                          label: { type: string }
+                          points: { type: integer, nullable: true }
+                    ranges: { type: array, nullable: true, items: { type: object } }
+                    referral_note: { type: string, nullable: true }
+                    decline_note: { type: string, nullable: true }
+
+    RiskAnswer:
+      type: object
+      properties:
+        question_code: { type: string }
+        section_key: { type: string }
+        subsection: { type: string, nullable: true }
+        display_order: { type: integer }
+        parent_code: { type: string, nullable: true }
+        wording: { type: string }
+        answer_type: { type: string }
+        status:
+          type: string
+          enum: [answered, derived, partly_answered, not_answered, unclear]
+          description: "`derived` (implied by the documents) scores like `answered`; `partly_answered` scores like `unclear` (worst case)."
+        not_applicable: { type: boolean, description: "Settled at 0 points by a workbook rule — treat as answered" }
+        not_applicable_because:
+          type: array
+          description: "When `not_applicable`, the earlier answer(s) that settled it. All of them apply together (Q42 needs both Q41 telematics and cameras to be No). Empty otherwise."
+          items:
+            type: object
+            properties:
+              question_code: { type: string, description: "The earlier question, e.g. Q73" }
+              wording: { type: string }
+              answer: { type: string, description: "The answer that settled it, e.g. 'No hazardous goods carried'" }
+        selected_option_key: { type: string, nullable: true }
+        numeric_value: { type: number, nullable: true }
+        text_value: { type: string, nullable: true }
+        answer_display: { type: string, nullable: true }
+        points: { type: integer, nullable: true, description: "null while the question is outstanding" }
+        max_points: { type: integer }
+        unplaceable: { type: boolean, description: "Answered but matches no scoring rule — scored as outstanding" }
+        source: { type: string, nullable: true, enum: [ai, form_field, manual_entry, underwriter, null] }
+        review_state: { type: string, nullable: true, enum: [suggested, confirmed, edited, rejected, null] }
+        confidence: { type: number, nullable: true }
+        has_conflict: { type: boolean }
+        evidence:
+          type: array
+          items:
+            type: object
+            properties:
+              document_id: { type: string, format: uuid, nullable: true }
+              document_name: { type: string }
+              location: { type: string, nullable: true }
+              quote: { type: string }
+              value: { type: string, nullable: true }
+              short_ref: { type: string, description: "Short source reference, e.g. 'MF p4'" }
+        short_source: { type: string, nullable: true, description: "Distinct short_refs, e.g. 'GF p4; MF p4'" }
+        points_still_to_score: { type: integer, description: "max_points while outstanding, else 0" }
+        rule_summary: { type: string, description: "The scoring rule in words, e.g. '0 Yes / 5 No' or 'Info only'" }
+        broker_wording: { type: string, description: "How the question is put to the broker" }
+        scheme_query: { type: string, nullable: true, description: "Open client query about this question's scoring" }
+        referral_note: { type: string, nullable: true }
+        decline_note: { type: string, nullable: true }
+        underwriter_note: { type: string, nullable: true }
+        updated_by: { type: string, format: uuid, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+
+    RiskAssessment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        status: { type: string, enum: [not_started, processing, scored, approved, failed] }
+        is_draft: { type: boolean }
+        version_number: { type: integer }
+        last_run_at: { type: string, format: date-time, nullable: true }
+        last_error: { type: string, nullable: true }
+        unprocessed_document_count: { type: integer }
+        question_set: { type: object }
+        rule_set: { type: object }
+        enquiry:
+          type: object
+          properties:
+            insured_company_name: { type: string, nullable: true }
+            insured_company_number: { type: string, nullable: true }
+            broker: { type: object, nullable: true }
+            broker_contact: { type: object, nullable: true }
+            date_received: { type: string, format: date-time }
+        score:
+          type: object
+          nullable: true
+          properties:
+            current_score: { type: integer }
+            confirmed_points: { type: integer }
+            outstanding_points: { type: integer }
+            max_score: { type: integer }
+            band:
+              allOf: [{ $ref: "#/components/schemas/RiskBand" }]
+              nullable: true
+            best_case_score: { type: integer, description: "Points from answered questions only — the client's 'score now'" }
+            worst_case_score: { type: integer, description: "Every open question at its maximum" }
+            band_best_case:
+              allOf: [{ $ref: "#/components/schemas/RiskBand" }]
+              nullable: true
+            band_worst_case:
+              allOf: [{ $ref: "#/components/schemas/RiskBand" }]
+              nullable: true
+            outcome_settled: { type: boolean, description: "Both cases fall in the same band" }
+            headroom_to_next_band: { type: integer, nullable: true, description: "Points before the best case crosses into next_band; null in the top band" }
+            next_band:
+              allOf: [{ $ref: "#/components/schemas/RiskBand" }]
+              nullable: true
+            questions_total: { type: integer }
+            questions_answered: { type: integer, description: "Answered, derived or not applicable" }
+            questions_outstanding: { type: integer }
+            questions_outstanding_with_points: { type: integer }
+        sections:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label: { type: string }
+              max_points: { type: integer }
+              confirmed_points: { type: integer }
+              outstanding_points: { type: integer, description: "Points still to score" }
+              questions_total: { type: integer }
+              answered_count: { type: integer, description: "Answered, derived or not applicable" }
+              outstanding_count: { type: integer }
+              not_answered_count: { type: integer }
+              unclear_count: { type: integer }
+              partly_answered_count: { type: integer }
+              derived_count: { type: integer }
+        answers: { type: array, items: { $ref: "#/components/schemas/RiskAnswer" } }
+        flags:
+          type: array
+          description: Every flag, most urgent first. Advisory only — flags never change the score.
+          items: { $ref: "#/components/schemas/RiskFlag" }
+        top_to_resolve:
+          type: array
+          description: High/medium flags (no scheme queries), at most 7 — "Top things to resolve".
+          items: { $ref: "#/components/schemas/RiskFlag" }
+        documents:
+          type: array
+          items:
+            type: object
+            properties:
+              document_id: { type: string, format: uuid, nullable: true }
+              name: { type: string }
+              content_type: { type: string, nullable: true }
+              pages: { type: integer, nullable: true }
+              short_code: { type: string, nullable: true, description: "e.g. GF, MF, VS, CCE, CL" }
+              description: { type: string, nullable: true }
+              notes: { type: array, items: { type: string } }
+        claims:
+          allOf: [{ $ref: "#/components/schemas/RiskClaimsSummary" }]
+          nullable: true
+        approval:
+          type: object
+          nullable: true
+          properties:
+            approved_by: { type: string, format: uuid }
+            approved_at: { type: string, format: date-time }
+            approved_score: { type: integer, nullable: true }
+        decision:
+          type: object
+          nullable: true
+          properties:
+            decision: { type: string, enum: [generate_vri, do_not_proceed] }
+            reason: { type: string, nullable: true }
+            decided_by: { type: string, format: uuid }
+            decided_at: { type: string, format: date-time }
+            score_at_decision: { type: integer, nullable: true }
+
+    RiskFlag:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [decline, referral, action, conflict, uw_judgement, missing_document, scheme_query]
+        priority: { type: string, enum: [high, medium, low] }
+        ref: { type: string, description: "Question code, or a short title for an AI observation" }
+        detail: { type: string }
+        source: { type: string, enum: [rule, ai] }
+        question_code: { type: string, nullable: true }
+        evidence:
+          type: array
+          items:
+            type: object
+            properties:
+              document_id: { type: string, format: uuid, nullable: true }
+              document_name: { type: string }
+              location: { type: string, nullable: true }
+              quote: { type: string }
+              short_ref: { type: string }
+
+    RiskClaimsPeriod:
+      type: object
+      properties:
+        label: { type: string, description: "e.g. 2024/25, or 'N-year total'" }
+        vehicle_years: { type: number, nullable: true }
+        claims: { type: integer, nullable: true }
+        ad_paid: { type: number, description: "AD + fire & theft paid" }
+        tp_paid: { type: number }
+        outstanding: { type: number }
+        incurred: { type: number }
+        claims_per_vehicle_year: { type: number, nullable: true }
+
+    RiskClaimsSummary:
+      type: object
+      description: Claims carry no points in the current scheme — for the underwriter only.
+      properties:
+        periods: { type: array, items: { $ref: "#/components/schemas/RiskClaimsPeriod" } }
+        total:
+          allOf: [{ $ref: "#/components/schemas/RiskClaimsPeriod" }]
+          nullable: true
+        average_cost_per_claim: { type: number, nullable: true }
+        incurred_per_vehicle_year: { type: number, nullable: true }
+        largest_claim: { type: number, nullable: true }
+        largest_claim_share: { type: number, nullable: true, description: "Fraction of total incurred (0.84 = 84%)" }
+        listing:
+          type: array
+          items:
+            type: object
+            properties:
+              date_of_loss: { type: string, nullable: true }
+              registration: { type: string, nullable: true }
+              status: { type: string, nullable: true }
+              total: { type: number, nullable: true }
+              description: { type: string, nullable: true }
+
+    RiskOutstandingQuestions:
+      type: object
+      properties:
+        questions:
+          type: array
+          description: Ordered by points at stake, highest first; questions with no points last.
+          items: { $ref: "#/components/schemas/RiskOutstandingQuestion" }
+        sections:
+          type: array
+          description: The same questions grouped by factfinder section, in factfinder order.
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              questions: { type: array, items: { $ref: "#/components/schemas/RiskOutstandingQuestion" } }
+        plain_text:
+          type: string
+          description: Broker-ready text — questions only (broker_wording), in points order, no points or notes.
+
+    RiskOutstandingQuestion:
+      type: object
+      properties:
+        question_code: { type: string }
+        wording: { type: string, description: "The factfinder's own wording" }
+        broker_wording: { type: string }
+        section_label: { type: string }
+        display_order: { type: integer }
+        points_at_stake: { type: integer, description: "Internal — never show to a broker" }
+        status: { type: string }
+
+    RiskAnswerUpdateRequest:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [confirm, edit, enter, reject] }
+        selected_option_key: { type: string, nullable: true }
+        numeric_value: { type: number, nullable: true }
+        text_value: { type: string, nullable: true, maxLength: 5000 }
+        note: { type: string, nullable: true, maxLength: 5000 }
+
+    RiskDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [generate_vri, do_not_proceed] }
+        reason: { type: string, nullable: true, description: "Required for do_not_proceed" }
+
+    FactFinderComparisonCreateRequest:
+      type: object
+      required: [insured_company_name]
+      properties:
+        insured_company_name: { type: string, maxLength: 255 }
+        insured_company_number: { type: string, nullable: true, maxLength: 100 }
+        broker_contact_id: { type: string, format: uuid, nullable: true, description: "A broker directory record (GET /brokers) in the same company" }
+        notes: { type: string, nullable: true }
+
+    FactFinderComparison:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        broker_contact_id: { type: string, format: uuid, nullable: true }
+        broker_contact:
+          type: object
+          nullable: true
+          properties:
+            id: { type: string, format: uuid }
+            company_name: { type: string, nullable: true }
+            contact_name: { type: string }
+        insured_company_name: { type: string }
+        insured_company_number: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+        status: { type: string, enum: [draft, processing, completed, failed] }
+        last_error: { type: string, nullable: true, description: "Why the last run failed, in plain English" }
+        run_number: { type: integer, description: "0 until the first run completes" }
+        summary:
+          type: object
+          nullable: true
+          description: >
+            Latest run's counts. `rows`: report rows per category plus `all` (the filter chips).
+            `ours` / `theirs`: each question counted once by its best category, so
+            ours.total = matched + different + missing and theirs.total = matched + different + new.
+          properties:
+            rows: { type: object, additionalProperties: { type: integer } }
+            ours: { type: object, additionalProperties: { type: integer } }
+            theirs: { type: object, additionalProperties: { type: integer } }
+        unverified_questions:
+          type: array
+          description: Questions the AI listed whose wording isn't in the document — left out of the comparison.
+          items:
+            type: object
+            properties:
+              wording: { type: string }
+              ref: { type: string, nullable: true }
+              section: { type: string, nullable: true }
+              page: { type: integer, nullable: true }
+        model_id: { type: string, nullable: true }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        last_run_at: { type: string, format: date-time, nullable: true }
+        completed_at: { type: string, format: date-time, nullable: true }
+
+    FactFinderComparisonDocument:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        comparison_id: { type: string, format: uuid }
+        role: { type: string, enum: [question_list, context] }
+        original_filename: { type: string }
+        content_type: { type: string }
+        size_bytes: { type: integer }
+        uploaded_by: { type: string, format: uuid }
+        uploaded_at: { type: string, format: date-time }
+        download_url: { type: string, nullable: true }
+        download_url_expires_at: { type: string, format: date-time, nullable: true }
+
+    FactFinderComparisonReport:
+      type: object
+      properties:
+        comparison: { $ref: "#/components/schemas/FactFinderComparison" }
+        question_set:
+          type: object
+          nullable: true
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            version: { type: string }
+        category: { type: string, enum: [all, matched, different, new, missing] }
+        summary: { type: object, nullable: true, description: "Same as FactFinderComparison.summary" }
+        rows:
+          type: array
+          description: >
+            Report order: our questions in question-set order (each with its pairs, or a missing
+            row), then the new questions in the uploaded document's order.
+          items: { $ref: "#/components/schemas/FactFinderComparisonRow" }
+
+    FactFinderComparisonRow:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        category: { type: string, enum: [matched, different, new, missing] }
+        ours:
+          type: object
+          nullable: true
+          description: Empty for a `new` row
+          properties:
+            code: { type: string, example: Q12 }
+            section: { type: string, nullable: true }
+            section_label: { type: string, nullable: true }
+            wording: { type: string, nullable: true }
+            answer_type: { type: string, nullable: true }
+        theirs:
+          type: object
+          nullable: true
+          description: Empty for a `missing` row
+          properties:
+            id: { type: string, format: uuid }
+            ref: { type: string, nullable: true, example: "3.2" }
+            section: { type: string, nullable: true }
+            wording: { type: string, description: Verbatim from the uploaded document }
+            answer_format: { type: string, enum: [yes_no, choice, number, date, text, table, unknown] }
+            options: { type: array, items: { type: string } }
+            page: { type: integer, nullable: true }
+        difference_types:
+          type: array
+          items: { type: string, enum: [scope, time_period, threshold, answer_format, detail_level, split_or_combined] }
+        difference_note: { type: string, nullable: true, description: "One plain-English sentence on what differs" }
+        confidence: { type: number, nullable: true }
+        low_confidence: { type: boolean, description: "Confidence below 0.7 — show a 'check' badge" }
+        match_method: { type: string, nullable: true, enum: [exact_text, ai] }

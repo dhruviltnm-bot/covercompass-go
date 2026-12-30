@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VRI Determination Report - Submission #SUB-2025-047382</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            color: #1f2937;
+            background: #f9fafb;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            background: white;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+            colour: white;
+            padding: 48px 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+            font-weight: 700;
+            colour: white;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+            colour: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Status Banner */
+        .status-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 40px;
+            background: #f0f9ff;
+            border-left: 5px solid #0284c7;
+        }
+
+        .status-left h2 {
+            font-size: 18px;
+            margin-bottom: 4px;
+            colour: #1e40af;
+            font-weight: 600;
+        }
+
+        .status-left p {
+            font-size: 14px;
+            colour: #64748b;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge.pass {
+            background: #dcfce7;
+            colour: #166534;
+        }
+
+        .status-badge.review {
+            background: #fef3c7;
+            colour: #92400e;
+        }
+
+        .status-badge.fail {
+            background: #fee2e2;
+            colour: #991b1b;
+        }
+
+        /* Main Content */
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 48px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            colour: #1f2937;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid #e5e7eb;
+        }
+
+        /* VRI Decision Box */
+        .vri-decision {
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .vri-decision-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 32px;
+            margin-bottom: 32px;
+        }
+
+        .vri-item {
+            display: flex;
+            flex-direction: column;
+            text-align: centre;
+        }
+
+        .vri-item-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            colour: #64748b;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .vri-item-value {
+            font-size: 28px;
+            font-weight: 700;
+            colour: #1e40af;
+        }
+
+        .vri-decision-summary {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            font-size: 14px;
+            line-height: 1.8;
+            colour: #374151;
+        }
+
+        .vri-decision-summary strong {
+            colour: #1f2937;
+            font-weight: 700;
+        }
+
+        /* Two Column Layout */
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .column-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 24px;
+        }
+
+        .column-box h3 {
+            font-size: 14px;
+            font-weight: 700;
+            colour: #1f2937;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Data Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+            font-size: 13px;
+        }
+
+        .data-table th {
+            background: #f1f5f9;
+            padding: 12px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            colour: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table td:last-child {
+            text-align: right;
+            font-weight: 500;
+        }
+
+        /* Status Indicators */
+        .status-check {
+            display: inline-flex;
+            align-items: centre;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 4px;
+            gap: 4px;
+        }
+
+        .status-check.complete {
+            background: #dcfce7;
+            colour: #166534;
+        }
+
+        .status-check.missing {
+            background: #fee2e2;
+            colour: #991b1b;
+        }
+
+        /* Findings */
+        .finding {
+            background: white;
+            border-left: 4px solid #f59e0b;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 4px;
+        }
+
+        .finding.success {
+            border-left-colour: #10b981;
+            background: #f0fdf4;
+        }
+
+        .finding.warning {
+            border-left-colour: #f59e0b;
+            background: #fffbeb;
+        }
+
+        .finding.critical {
+            border-left-colour: #ef4444;
+            background: #fef2f2;
+        }
+
+        .finding-title {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            colour: #1f2937;
+        }
+
+        .finding-icon {
+            font-weight: bold;
+            margin-right: 4px;
+        }
+
+        .finding.success .finding-icon {
+            colour: #10b981;
+        }
+
+        .finding.warning .finding-icon {
+            colour: #f59e0b;
+        }
+
+        .finding.critical .finding-icon {
+            colour: #ef4444;
+        }
+
+        .finding-desc {
+            font-size: 13px;
+            colour: #6b7280;
+            line-height: 1.6;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 280px;
+            margin: 24px 0;
+        }
+
+        /* Pricing Breakdown */
+        .pricing-breakdown {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .pricing-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: centre;
+            padding: 8px 0;
+            font-size: 14px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .pricing-row:last-child {
+            border-bottom: none;
+        }
+
+        .pricing-row.subtotal {
+            background: white;
+            padding: 12px;
+            border-radius: 4px;
+            font-weight: 700;
+            margin-top: 8px;
+        }
+
+        .pricing-row.total {
+            background: linear-gradient(90deg, #f0f9ff 0%, #e0f2fe 100%);
+            padding: 12px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 16px;
+            colour: #1e40af;
+            margin-top: 8px;
+        }
+
+        .pricing-label {
+            flex: 1;
+            colour: #475569;
+        }
+
+        .pricing-value {
+            text-align: right;
+            font-weight: 500;
+            min-width: 80px;
+        }
+
+        /* Recommendations */
+        .recommendations {
+            background: #eff6ff;
+            border: 2px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 24px;
+            margin-top: 24px;
+        }
+
+        .recommendations h3 {
+            font-size: 14px;
+            font-weight: 700;
+            colour: #1e40af;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .recommendation-item {
+            background: white;
+            padding: 14px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            colour: #374151;
+            border-left: 3px solid #0284c7;
+            line-height: 1.6;
+        }
+
+        .recommendation-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .recommendation-item strong {
+            colour: #1f2937;
+            font-weight: 700;
+        }
+
+        /* Footer */
+        .footer {
+            background: #f3f4f6;
+            padding: 32px 40px;
+            border-top: 1px solid #e5e7eb;
+            font-size: 12px;
+            colour: #6b7280;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 32px;
+        }
+
+        .footer-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .footer-label {
+            font-weight: 700;
+            colour: #374151;
+            margin-bottom: 6px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .footer-value {
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* List */
+        .item-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .item-list li {
+            padding: 10px 0;
+            font-size: 13px;
+            colour: #374151;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .item-list li::before {
+            content: "→";
+            colour: #0284c7;
+            font-weight: bold;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+            }
+
+            .container {
+                box-shadow: none;
+                margin: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+
+            .vri-decision-row {
+                grid-template-columns: 1fr;
+            }
+
+            .footer {
+                grid-template-columns: 1fr;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .header {
+                padding: 24px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>VRI Determination Report</h1>
+            <p>Very Rough Indication – First-Pass Automated Analysis</p>
+        </div>
+
+        <!-- Status Banner -->
+        <div class="status-banner">
+            <div class="status-left">
+                <h2>Submission Approved for VRI Issuance</h2>
+                <p>All critical information provided. Ready for quotation.</p>
+            </div>
+            <div class="status-badge pass">PASS</div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content">
+
+            <!-- Section 1: VRI Decision -->
+            <div class="section">
+                <div class="section-title">VRI Determination</div>
+                <div class="vri-decision">
+                    <div class="vri-decision-row">
+                        <div class="vri-item">
+                            <div class="vri-item-label">Very Rough Indication</div>
+                            <div class="vri-item-value">£2,095</div>
+                        </div>
+                    </div>
+
+                    <div class="vri-decision-summary">
+                        <strong>VRI Decision Summary:</strong> This submission meets all of Relentless's underwriting
+                        criteria for Very Rough Indication issuance. The applicant presents an acceptable risk profile
+                        with typical claims history. All required fact-finder fields have been completed. The proposed
+                        VRI of <strong>£2,095</strong> reflects market-standard pricing for this risk category, inclusive of
+                        applicable loadings and discounts. Note that this figure may vary once a deeper review of final documentation is completed. A formal quotation may proceed immediately.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Applicant Information -->
+            <div class="section">
+                <div class="section-title">Applicant & Household Details</div>
+                <div class="column-box">
+                    <h3>Primary Applicant</h3>
+                    <table class="data-table">
+                        <tr>
+                            <th>Field</th>
+                            <th>Details</th>
+                        </tr>
+                        <tr>
+                            <td>Full Name</td>
+                            <td>John Michael Patterson</td>
+                        </tr>
+                        <tr>
+                            <td>Date of Birth</td>
+                            <td>15 May 1982 (Age: 42)</td>
+                        </tr>
+                        <tr>
+                            <td>Occupation</td>
+                            <td>Information Technology Manager</td>
+                        </tr>
+                        <tr>
+                            <td>Employment Status</td>
+                            <td>Employed Full-Time</td>
+                        </tr>
+                        <tr>
+                            <td>Current Address</td>
+                            <td>42 Riverside Drive, London, SW10 8QP</td>
+                        </tr>
+                        <tr>
+                            <td>Years at Current Address</td>
+                            <td>7 years</td>
+                        </tr>
+                        <tr>
+                            <td>Marital Status</td>
+                            <td>Married</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="column-box" style="margin-top: 24px;">
+                    <h3>Additional Driver (Spouse)</h3>
+                    <table class="data-table">
+                        <tr>
+                            <th>Field</th>
+                            <th>Details</th>
+                        </tr>
+                        <tr>
+                            <td>Full Name</td>
+                            <td>Sarah Elizabeth Patterson</td>
+                        </tr>
+                        <tr>
+                            <td>Date of Birth</td>
+                            <td>22 August 1980 (Age: 44)</td>
+                        </tr>
+                        <tr>
+                            <td>Relationship</td>
+                            <td>Spouse</td>
+                        </tr>
+                        <tr>
+                            <td>Driving Experience</td>
+                            <td>17 years (full UK licence)</td>
+                        </tr>
+                        <tr>
+                            <td>Claims History</td>
+                            <td>1 claim in 2021 (£1,200)</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 3: Vehicle Information -->
+            <div class="section">
+                <div class="section-title">Vehicle Details & Specifications</div>
+                <div class="column-box">
+                    <h3>Vehicle Information</h3>
+                    <table class="data-table">
+                        <tr>
+                            <th>Field</th>
+                            <th>Details</th>
+                        </tr>
+                        <tr>
+                            <td>Make & Model</td>
+                            <td>BMW 3 Series Sedan (F30)</td>
+                        </tr>
+                        <tr>
+                            <td>Registration Number</td>
+                            <td>BM17 XYZ</td>
+                        </tr>
+                        <tr>
+                            <td>Year of Registration</td>
+                            <td>2017 (8 years old)</td>
+                        </tr>
+                        <tr>
+                            <td>Engine Type & Size</td>
+                            <td>2.0L Petrol, 184 bhp</td>
+                        </tr>
+                        <tr>
+                            <td>Transmission</td>
+                            <td>Manual</td>
+                        </tr>
+                        <tr>
+                            <td>Annual Mileage (Est.)</td>
+                            <td>12,000 miles</td>
+                        </tr>
+                        <tr>
+                            <td>Primary Use</td>
+                            <td>Social, Domestic & Pleasure</td>
+                        </tr>
+                        <tr>
+                            <td>Parked Location (Night)</td>
+                            <td>Private driveway</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="column-box" style="margin-top: 24px;">
+                    <h3>Security & Protection</h3>
+                    <table class="data-table">
+                        <tr>
+                            <th>Feature</th>
+                            <th>Status</th>
+                        </tr>
+                        <tr>
+                            <td>Alarm System</td>
+                            <td><span class="status-check complete">✓ Fitted</span></td>
+                        </tr>
+                        <tr>
+                            <td>Immobiliser</td>
+                            <td><span class="status-check complete">✓ Fitted</span></td>
+                        </tr>
+                        <tr>
+                            <td>GPS Tracker</td>
+                            <td><span class="status-check missing">✗ Not Fitted</span></td>
+                        </tr>
+                        <tr>
+                            <td>Steering Wheel Lock</td>
+                            <td><span class="status-check missing">✗ Not Present</span></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 4: Driving History -->
+            <div class="section">
+                <div class="section-title">Driving History & Licence Details</div>
+                <div class="column-box">
+                    <h3>Primary Applicant Licence</h3>
+                    <table class="data-table">
+                        <tr>
+                            <th>Field</th>
+                            <th>Details</th>
+                        </tr>
+                        <tr>
+                            <td>Driving Licence Type</td>
+                            <td>Full UK Licence</td>
+                        </tr>
+                        <tr>
+                            <td>Years Driving</td>
+                            <td>18 years (since 2007)</td>
+                        </tr>
+                        <tr>
+                            <td>Licence Expiry Date</td>
+                            <td>12 March 2029</td>
+                        </tr>
+                        <tr>
+                            <td>Penalty Points</td>
+                            <td>0 points</td>
+                        </tr>
+                        <tr>
+                            <td>Driving Convictions</td>
+                            <td>None on record</td>
+                        </tr>
+                        <tr>
+                            <td>Disqualifications</td>
+                            <td>None</td>
+                        </tr>
+                        <tr>
+                            <td>Medical Conditions Affecting Driving</td>
+                            <td>None declared</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 5: Claims History -->
+            <div class="section">
+                <div class="section-title">Claims History (Last 5 Years)</div>
+                <div class="column-box">
+                    <h3>Claims Summary by Year</h3>
+                    <table class="data-table">
+                        <tr>
+                            <th>Year</th>
+                            <th style="text-align: centre;">Claims Count</th>
+                            <th style="text-align: right;">Total Cost</th>
+                        </tr>
+                        <tr>
+                            <td>2025 (YTD)</td>
+                            <td style="text-align: centre; font-weight: 600;">1</td>
+                            <td style="text-align: right;">£3,200</td>
+                        </tr>
+                        <tr>
+                            <td>2024</td>
+                            <td style="text-align: centre; font-weight: 600;">1</td>
+                            <td style="text-align: right;">£2,850</td>
+                        </tr>
+                        <tr>
+                            <td>2023</td>
+                            <td style="text-align: centre; font-weight: 600;">0</td>
+                            <td style="text-align: right;">£0</td>
+                        </tr>
+                        <tr>
+                            <td>2022</td>
+                            <td style="text-align: centre; font-weight: 600;">0</td>
+                            <td style="text-align: right;">£0</td>
+                        </tr>
+                        <tr>
+                            <td>2021</td>
+                            <td style="text-align: centre; font-weight: 600;">0</td>
+                            <td style="text-align: right;">£0</td>
+                        </tr>
+                        <tr style="background: #f1f5f9; font-weight: 700;">
+                            <td>Total (5 Years)</td>
+                            <td style="text-align: centre;">2 claims</td>
+                            <td style="text-align: right;">£6,050</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="column-box" style="margin-top: 24px;">
+                    <h3>Claim Details & Circumstances</h3>
+                    <ul class="item-list">
+                        <li>
+                            <strong>15 March 2024:</strong> Third-party motor vehicle collision. Other party admitted
+                            liability. Damage to front nearside wing and bumper. Claim settled at £2,850. No disputes.
+                            Claim closed successfully.
+                        </li>
+                        <li>
+                            <strong>02 February 2025:</strong> Minor parking lot incident. Reversing manoeuvre resulted
+                            in contact with stationary vehicle. Applicant partially at fault (assessed 40%). Claim
+                            amount: £3,200 for repairs. Settled amicably. Proceedings ongoing for insurance recovery.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Section 6: Fact-Finder Completion -->
+            <div class="section">
+                <div class="section-title">Fact-Finder Template Compliance Checklist</div>
+                <div style="background: white; border-radius: 8px;">
+                    <table class="data-table">
+                        <tr>
+                            <th>Fact-Finder Item (Required)</th>
+                            <th style="text-align: centre;">Status</th>
+                            <th>Notes & Evidence</th>
+                        </tr>
+                        <tr>
+                            <td><strong>Applicant Full Name</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>John Michael Patterson (confirmed)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Date of Birth</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>15 May 1982 (age 42, acceptable)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Current Address & Postcode</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>42 Riverside Drive, London SW10 8QP</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Address History (3+ Years)</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>7 years at current address; previous address: Wimbledon (2018–2017)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Occupation & Employment Status</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>IT Manager, full-time employed, stable income</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Driving Licence Type & Number</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>Full UK Licence, valid until 12 March 2029</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Years of Driving Experience</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>18 years (since 2007); no underage driving period</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Penalty Points & Convictions</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>0 points; no convictions on DVLA record</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Vehicle Make, Model & Registration</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>BMW 3 Series F30, 2017, reg. BM17 XYZ</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Vehicle Engine & Transmission Type</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>2.0L Petrol, 184 bhp, manual transmission</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Annual Mileage Estimate</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>12,000 miles per year (below high-mileage threshold)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Primary Vehicle Use</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>Social, domestic & pleasure only (no commute or business)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Vehicle Security Features</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>Alarm fitted, immobiliser fitted; no tracker</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Overnight Parking Location</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>Private driveway (lowest risk category)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Claims History (Last 3 Years)</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>2 claims submitted (March 2024, February 2025); all details provided</td>
+                        </tr>
+                        <tr>
+                            <td><strong>No Claims Discount (NCD) Evidence</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>3 years NCD claimed; proof from previous insurer on file</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Previous Insurer Confirmation</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>Direct Line Insurance, policy ref. DL/12345/XYZ, renewable Feb 2025</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Additional Driver Details (if applicable)</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>Spouse Sarah Elizabeth Patterson added; 17 years experience, 1 claim 2021</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Medical Conditions Affecting Driving</strong></td>
+                            <td style="text-align: centre;"><span class="status-check complete">✓ Complete</span></td>
+                            <td>None declared by either applicant or spouse</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="recommendations" style="margin-top: 24px;">
+                    <h3>Summary: Fact-Finder Completion Status</h3>
+                    <div style="font-size: 14px; colour: #374151; line-height: 1.8;">
+                        <strong style="colour: #10b981;">✓ All 19 required fact-finder fields are complete and
+                            verified.</strong> This submission contains no material gaps. Every mandatory piece of
+                        information for VRI determination has been provided and cross-checked against our canonical
+                        fact-finder template version 2.1 (effective 15 January 2025). No follow-up information requests
+                        are required to proceed with quotation.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 7: Underwriting Assessment -->
+            <div class="section">
+                <div class="section-title">Underwriting Risk Assessment & AI Findings</div>
+
+                <div style="margin-bottom: 24px;">
+                    <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 16px; colour: #1f2937;">Key Risk
+                        Findings</h3>
+
+                    <div class="finding success">
+                        <div class="finding-title"><span class="finding-icon">✓</span> Vehicle Acceptability Assessment
+                        </div>
+                        <div class="finding-desc">BMW 3 Series (2017, 2.0L petrol, manual) is in our approved makes and
+                            models list. No vehicle-specific exclusions apply. Age (8 years) is within acceptable range
+                            (1995–2025). No performance modifications or high-value components identified. Standard
+                            retail availability. Rating: <strong>Low Risk</strong>.</div>
+                    </div>
+
+                    <div class="finding warning">
+                        <div class="finding-title"><span class="finding-icon">⚠</span> Claims Frequency – Moderate
+                            Concern</div>
+                        <div class="finding-desc">2 claims in the past 24 months is at the upper boundary of our
+                            standard rating bracket. Frequency exceeds the "excellent" category (0 claims) but remains
+                            within acceptable underwriting guidelines. Claims amount totalling £6,050 is moderate.
+                            <strong>Recommended action:</strong> Apply 15% claims loading to base premium per our claims
+                            frequency rules. Both claims are documented with clear circumstances. No pattern of
+                            suspicious or intentional claims detected.
+                        </div>
+                    </div>
+
+                    <div class="finding success">
+                        <div class="finding-title"><span class="finding-icon">✓</span> Applicant Age & Driving
+                            Experience</div>
+                        <div class="finding-desc">Primary applicant is 42 years old with 18 years of continuous driving
+                            experience. Well above minimum age (18) and experience thresholds. No age-related loading
+                            applies. Spouse (44 years, 17 years experience) also presents low-risk profile. Additional
+                            driver premium discount applies. Rating: <strong>Low Risk</strong>.</div>
+                    </div>
+
+                    <div class="finding success">
+                        <div class="finding-title"><span class="finding-icon">✓</span> Driving Record & Licence Status
+                        </div>
+                        <div class="finding-desc">Primary applicant has 0 penalty points and 0 driving convictions on
+                            DVLA record. Licence valid until March 2029 (4 years remaining). Spouse likewise has clean
+                            DVLA record. No disqualifications, medical suspensions, or endorsements of any kind. Rating:
+                            <strong>Excellent</strong>.
+                        </div>
+                    </div>
+
+                    <div class="finding success">
+                        <div class="finding-title"><span class="finding-icon">✓</span> Security Provisions & Theft Risk
+                        </div>
+                        <div class="finding-desc">Vehicle fitted with approved alarm system and immobiliser. Parked
+                            overnight in private driveway (lowest theft risk location). BMW 3 Series is not on
+                            high-theft vehicle list. Overall anti-theft protection is adequate. While tracker is not
+                            fitted, it is not a mandatory requirement for this vehicle and profile. Rating:
+                            <strong>Good</strong>.
+                        </div>
+                    </div>
+
+                    <div class="finding success">
+                        <div class="finding-title"><span class="finding-icon">✓</span> Occupation & Income Stability
+                        </div>
+                        <div class="finding-desc">Applicant employed as IT Manager (white-collar professional
+                            occupation). Standard risk category. Stable employment history. 7 years at current address
+                            indicates residential stability. No high-risk occupation flags. Income stable and
+                            sufficient. Rating: <strong>Standard</strong>.</div>
+                    </div>
+
+                    <div class="finding success">
+                        <div class="finding-title"><span class="finding-icon">✓</span> Mileage & Intended Usage</div>
+                        <div class="finding-desc">Estimated annual mileage of 12,000 miles is well below high-mileage
+                            threshold (20,000+). Vehicle for social, domestic & pleasure use only. No business use or
+                            commuting involved. Mileage profile indicates lower wear and tear, lower accident exposure.
+                            Rating: <strong>Low Risk</strong>.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 8: Pricing & Margin Calculation -->
+            <div class="section">
+                <div class="section-title">VRI Pricing Calculation & Margin Breakdown</div>
+                <div class="column-box">
+                    <h3>Base Premium & Adjustments</h3>
+                    <div class="pricing-breakdown">
+                        <div class="pricing-row">
+                            <div class="pricing-label">Base Premium (Vehicle + Driver Profile)</div>
+                            <div class="pricing-value">£1,400</div>
+                        </div>
+                        <div class="pricing-row">
+                            <div class="pricing-label">Claims Loading (15%, 2 claims in 24 months)</div>
+                            <div class="pricing-value">+ £210</div>
+                        </div>
+                        <div class="pricing-row">
+                            <div class="pricing-label">Age & Experience Discount (–5%, over 40 with clean record)</div>
+                            <div class="pricing-value">– £81</div>
+                        </div>
+                        <div class="pricing-row">
+                            <div class="pricing-label">Spouse Additional Driver Discount (–3%)</div>
+                            <div class="pricing-value">– £40</div>
+                        </div>
+                        <div class="pricing-row">
+                            <div class="pricing-label">Low Mileage Discount (–5%, under 15,000 miles p.a.)</div>
+                            <div class="pricing-value">– £72</div>
+                        </div>
+                        <div class="pricing-row">
+                            <div class="pricing-label">Security Features Discount (–5%, alarm + immobiliser)</div>
+                            <div class="pricing-value">– £60</div>
+                        </div>
+                        <div class="pricing-row subtotal">
+                            <div class="pricing-label">Premium Subtotal (before IPT)</div>
+                            <div class="pricing-value">£1,357</div>
+                        </div>
+                        <div class="pricing-row">
+                            <div class="pricing-label">Insurance Premium Tax (12%, mandatory)</div>
+                            <div class="pricing-value">+ £163</div>
+                        </div>
+                        <div class="pricing-row total">
+                            <div class="pricing-label">Estimated Annual Premium</div>
+                            <div class="pricing-value">£1,520</div>
+                        </div>
+                    </div>
+
+                    <div class="recommendations" style="margin-top: 20px;">
+                        <h3>VRI Determination</h3>
+                        <div style="font-size: 13px; colour: #374151; line-height: 1.8; margin-bottom: 16px;">
+                            <strong>Very Rough Indication: £2,095 per annum</strong><br>
+                            This figure represents our indicative assessment based on the information provided and is calculated to market-standard pricing inclusive of applicable loadings and discounts.
+                        </div>
+                        <div style="font-size: 12px; colour: #6b7280; font-style: italic;">
+                            * Note: This VRI is provided as an indicative figure based on current information. The final formal quotation may vary once all supporting documentation has been reviewed and validated. This VRI is valid for 30 days from the date of this report.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 9: Recommended Actions -->
+            <div class="section">
+                <div class="section-title">Next Steps & Recommended Actions</div>
+                <div class="recommendations">
+                    <h3>For Broker / Policyholder</h3>
+                    <div class="recommendation-item">
+                        <strong>1. Contact applicant with VRI:</strong> Inform John Patterson that Relentless can
+                        issue a Very Rough Indication of <strong>£2,095 annually</strong>. Clarify that
+                        this is an indicative figure and not a formal quote, but demonstrates that Relentless is willing
+                        to underwrite the risk at competitive rates. Note that this figure may vary once final documentation has been reviewed.
+                    </div>
+                    <div class="recommendation-item">
+                        <strong>2. Request formal quotation documents:</strong> If applicant wishes to proceed, broker
+                        should request the following to obtain a formal, binding quotation: (a) Colour photocopy of
+                        current driving licence; (b) Recent MOT certificate (if vehicle is over 40 years old); (c) Proof
+                        of No Claims Discount from previous insurer; (d) Home insurance (if bundling for multi-policy
+                        discount).
+                    </div>
+                    <div class="recommendation-item">
+                        <strong>3. Explain claims impact:</strong> Advise the applicant that the VRI includes a 15%
+                        loading for claims frequency (2 claims in 24 months). This is applied to all new business and is
+                        in line with industry standard. Premium will be confirmed once all documentation reviewed.
+                    </div>
+                </div>
+
+                <div class="recommendations" style="margin-top: 20px;">
+                    <h3>For Underwriter / Internal Review</h3>
+                    <div class="recommendation-item">
+                        <strong>1. Expected formal quotation turnaround:</strong> Once broker returns missing
+                        documentation (licence copy, MOT, NCD proof), formal quotation can be issued within 2 business
+                        hours. VRI range provided here is firm for 30 days.
+                    </div>
+                    <div class="recommendation-item">
+                        <strong>2. Optional mitigation consideration:</strong> If applicant expresses concern about
+                        claims loading, underwriter may consider suggesting the fitting of a telematics/tracker device.
+                        If fitted and validated, loading could be reduced by 5–10%, bringing premium down to
+                        approximately £1,450–£1,600 range.
+                    </div>
+                    <div class="recommendation-item">
+                        <strong>3. Multi-policy discount opportunity:</strong> Broker should be advised that if
+                        applicant holds, or can obtain, home insurance with Relentless, an additional 10% multi-policy
+                        discount applies, reducing premium further to approximately £1,368–£1,512.
+                    </div>
+                    <div class="recommendation-item">
+                        <strong>4. No manual underwriter override needed:</strong> This submission meets all automated
+                        underwriting criteria. Formal quote can be issued without escalation to senior underwriter.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 10: Report Metadata & Audit Trail -->
+            <!-- <div class="section">
+                <div class="section-title">Report Details & Processing Information</div>
+                <div style="background: #f8fafc; border-radius: 8px; padding: 24px;">
+                    <table class="data-table">
+                        <tr>
+                            <th colspan="2" style="background: #e0f2fe; text-align: left;">Report & Processing Details</th>
+                        </tr>
+                        <tr>
+                            <td style="width: 40%; font-weight: 600;">Report ID (Unique Identifier)</td>
+                            <td>VRI-2025-047382</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Submission ID (Backend Reference)</td>
+                            <td>SUB-2025-047382</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Submission Uploaded</td>
+                            <td>25 January 2025 at 14:28 GMT</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Processing Started</td>
+                            <td>25 January 2025 at 14:29 GMT</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Report Generated</td>
+                            <td>25 January 2025 at 14:34 GMT</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Total Processing Time</td>
+                            <td>6 minutes (incl. upload + analysis + report)</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">AI Model Used</td>
+                            <td>Amazon Bedrock – Claude 3.5 Sonnet (claude-3-5-sonnet-20241022)</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">AI Processing Time</td>
+                            <td>42 seconds (document understanding + analysis)</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Fact-Finder Template Version</td>
+                            <td>v2.1 (Effective from 15 January 2025)</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Underwriting Guide Version</td>
+                            <td>v3.2 (Effective from 20 January 2025)</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Margin Rules Version</td>
+                            <td>v2.3 (Effective from 15 January 2025)</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Report Generated By</td>
+                            <td>Relentless VRI Platform v1.0 (Automated, no human intervention)</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Report Format & Storage</td>
+                            <td>HTML (responsive, printer-friendly); stored in S3 with encryption (KMS)</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Compliance & Audit</td>
+                            <td>Immutable audit trail maintained. All decisions logged in RDS database. CloudTrail audit enabled.</td>
+                        </tr>
+                    </table>
+                </div>
+            </div> -->
+
+        </div>
+
+        <!-- Footer -->
+        <!-- <div class="footer">
+            <div class="footer-item">
+                <div class="footer-label">Report ID</div>
+                <div class="footer-value">VRI-2025-047382<br />Generated: 25 Jan 2025 14:34 GMT</div>
+            </div>
+            <div class="footer-item">
+                <div class="footer-label">Processing Information</div>
+                <div class="footer-value">AI Model: Claude 3.5 Sonnet<br />Time: 42 seconds<br />Status: Automated (No
+                    override)</div>
+            </div>
+            <div class="footer-item">
+                <div class="footer-label">Document Validity</div>
+                <div class="footer-value">VRI valid for 30 days<br />Requires final documentation<br />Formal quote
+                    available on request</div>
+            </div>
+        </div> -->
+    </div>
+</body>
+
+</html>

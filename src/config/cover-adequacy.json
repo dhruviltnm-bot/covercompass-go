@@ -1,0 +1,102 @@
+{
+  "_note": "PLACEHOLDER VALUES. Every weight, minimum limit and band here is made up for the UI review and must be agreed before use. Change the version whenever anything else changes.",
+  "version": "placeholder-1",
+  "low_limit_max_share": 0.7,
+  "bands": [
+    { "key": "strong", "label": "Well covered", "min": 80, "tone": "green" },
+    { "key": "some", "label": "Some gaps", "min": 50, "tone": "orange" },
+    { "key": "significant", "label": "Significant gaps", "min": 0, "tone": "red" }
+  ],
+  "covers": [
+    {
+      "key": "employers_liability",
+      "label": "Employers' liability",
+      "description": "Claims from staff who are injured or made ill by their work.",
+      "minimum": 10000000,
+      "weight": 20,
+      "industries": null,
+      "ask": "Have staff numbers or the work they do changed since this was arranged?"
+    },
+    {
+      "key": "public_liability",
+      "label": "Public liability",
+      "description": "Claims from the public for injury or damage.",
+      "minimum": 5000000,
+      "weight": 18,
+      "industries": null,
+      "ask": "What limit do your customers or contracts ask for?"
+    },
+    {
+      "key": "property",
+      "label": "Property",
+      "description": "Buildings, contents, stock and equipment.",
+      "minimum": 1000000,
+      "weight": 16,
+      "industries": null,
+      "ask": "When were the rebuild and replacement values last checked?"
+    },
+    {
+      "key": "business_interruption",
+      "label": "Business interruption",
+      "description": "Lost income while the business recovers from damage.",
+      "minimum": 1000000,
+      "weight": 14,
+      "industries": null,
+      "ask": "How long would it take to be fully trading again after a serious fire?"
+    },
+    {
+      "key": "cyber",
+      "label": "Cyber",
+      "description": "Attacks, data loss and the cost of getting back online.",
+      "minimum": 1000000,
+      "weight": 14,
+      "industries": null,
+      "ask": "What would happen if you couldn't use your systems for a week?"
+    },
+    {
+      "key": "management_liability",
+      "label": "Management liability",
+      "description": "Claims against directors and managers personally.",
+      "minimum": 1000000,
+      "weight": 10,
+      "industries": null,
+      "ask": "Do the directors know they can be held personally responsible?"
+    },
+    {
+      "key": "legal_expenses",
+      "label": "Legal expenses",
+      "description": "The cost of legal disputes, such as employment claims.",
+      "minimum": 100000,
+      "weight": 4,
+      "industries": null,
+      "ask": "How would you pay for a dispute with an employee?"
+    },
+    {
+      "key": "professional_indemnity",
+      "label": "Professional indemnity",
+      "description": "Claims that advice, design or services were wrong.",
+      "minimum": 1000000,
+      "weight": 16,
+      "industries": ["technology", "professional_services", "financial_services", "healthcare", "construction"],
+      "ask": "Do customers rely on your advice, designs or software?"
+    },
+    {
+      "key": "motor",
+      "label": "Motor",
+      "description": "Vehicles the business owns or uses.",
+      "minimum": null,
+      "weight": 18,
+      "industries": ["transport", "agriculture", "construction"],
+      "ask": "Which vehicles does the business own or use, and how are they insured?"
+    },
+    {
+      "key": "goods_in_transit",
+      "label": "Goods in transit",
+      "description": "Goods being carried for customers or between sites.",
+      "minimum": 100000,
+      "weight": 10,
+      "industries": ["transport"],
+      "ask": "What is the most valuable load you carry?"
+    }
+  ]
+}
